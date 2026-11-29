@@ -4,8 +4,10 @@ import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { siteConfig } from "@/config/site";
 import { statusConfig } from "../config/status-config";
 import type { BoardStatus } from "../types/poster-types";
+import { districtToPath } from "../utils/district-slug";
 import {
   calculateProgressRate,
   getCompletedCount,
@@ -85,7 +87,12 @@ export default function PosterMapPageClientOptimized({
     <div className="container mx-auto max-w-7xl space-y-6 p-4">
       {/* Header */}
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold">ポスター掲示板マップ</h1>
+        {siteConfig.electionName && (
+          <p className="text-sm text-muted-foreground">
+            {siteConfig.electionName}
+          </p>
+        )}
+        <h1 className="text-2xl font-bold">{siteConfig.name}</h1>
         <p className="text-muted-foreground">
           地域を選択して、各地域のポスター掲示板の状況を確認できます
         </p>
@@ -162,9 +169,6 @@ export default function PosterMapPageClientOptimized({
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {sortedDistricts.map((districtJp) => {
-              const districtKey = districtJp
-                .toLowerCase()
-                .replace(/[^a-z0-9]/g, "-");
               const stats = boardStats[districtJp] || {
                 not_yet: 0,
                 not_yet_dangerous: 0,
@@ -184,7 +188,7 @@ export default function PosterMapPageClientOptimized({
               return (
                 <Link
                   key={districtJp}
-                  href={`/map/poster/${districtKey}`}
+                  href={districtToPath(districtJp)}
                   className="block"
                 >
                   <Card className="transition-all hover:shadow-lg">

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isTargetDistrict } from "@/config/site";
 import { createAdminClient } from "@/lib/supabase/adminClient";
 import type { Database } from "@/lib/types/supabase";
 import { POSTER_MISSION_SLUG } from "../constants/poster-mission";
@@ -78,6 +79,9 @@ export async function checkBoardMissionCompleted(
 
 // 最小限のデータのみ取得（マップ表示用）- 区割り対応版
 export async function getPosterBoardsMinimalByDistrict(district: string) {
+  // 対象外の区割りの掲示板は返さない（ローダー経由でクライアントから任意の値が来るため）
+  if (!isTargetDistrict(district)) return [];
+
   const supabase = await createAdminClient();
 
   // 全データを取得するためページネーションを使用
@@ -279,6 +283,11 @@ export async function getPosterBoardDetail(
     return null;
   }
 
+  // 対象外の区割り・アーカイブ済みの掲示板は詳細も返さない
+  if (data.archived || !isTargetDistrict(data.district)) {
+    return null;
+  }
+
   return data;
 }
 
@@ -371,7 +380,8 @@ export async function getDistrictsWithBoards(): Promise<string[]> {
   }
 
   // Get unique districts
-  return extractUniqueValues(allDistricts, (d) => d);
+  // 対象外の区割りは存在しないものとして扱う（URL直打ちでも開けない）
+  return extractUniqueValues(allDistricts.filter(isTargetDistrict), (d) => d);
 }
 
 // 統計情報を取得（RPC関数を使用して最適化）
@@ -457,25 +467,35 @@ export async function getPosterBoardSummaryByDistrict(): Promise<
 
   // 区割りでグループ化して集計
   // archived=false のデータのみを対象
-  const { data, error } = await supabase
-    .from("poster_boards")
-    .select("district, status")
-    .not("district", "is", null)
-    .not("lat", "is", null) // 座標なしを除外
-    .not("long", "is", null) // 座標なしを除外
-    .eq("archived", false);
+  // PostgRESTは1リクエストあたり最大1000行しか返さないため、ページングで全件取得する
+  const rows: { district: string | null; status: BoardStatus }[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("poster_boards")
+      .select("district, status")
+      .not("district", "is", null)
+      .not("lat", "is", null) // 座標なしを除外
+      .not("long", "is", null) // 座標なしを除外
+      .eq("archived", false)
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
 
-  if (error) {
-    console.error("Error fetching district summary:", error);
-    throw error;
-  }
+    if (error) {
+      console.error("Error fetching district summary:", error);
+      throw error;
+    }
 
-  if (!data) {
-    return {};
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
   }
 
   // データを整形
-  return buildSummaryFromIndividualRows(data, (row) => row.district);
+  // 対象外の区割り（他の選挙区など）は一覧に出さない
+  return buildSummaryFromIndividualRows(
+    rows.filter((row) => isTargetDistrict(row.district)),
+    (row) => row.district,
+  );
 }
 
 // 区割り別の統計情報を取得（特定の区割り）
@@ -483,25 +503,36 @@ export async function getPosterBoardStatsByDistrict(district: string): Promise<{
   totalCount: number;
   statusCounts: Record<BoardStatus, number>;
 }> {
-  const supabase = await createAdminClient();
-
-  const { data, error } = await supabase
-    .from("poster_boards")
-    .select("status")
-    .eq("district", district)
-    .not("lat", "is", null) // 座標なしを除外
-    .not("long", "is", null) // 座標なしを除外
-    .eq("archived", false);
-
-  if (error) {
-    console.error("Error fetching district stats:", error);
-    throw error;
+  if (!isTargetDistrict(district)) {
+    return { totalCount: 0, statusCounts: createEmptyStatusCounts() };
   }
 
-  const statusCounts = countBoardsByStatus(data || []);
-  const totalCount = data?.length || 0;
+  const supabase = await createAdminClient();
 
-  return { totalCount, statusCounts };
+  // 1000行上限を超える区割りでも正しく集計できるようページングする
+  const rows: { status: BoardStatus }[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("poster_boards")
+      .select("status")
+      .eq("district", district)
+      .not("lat", "is", null) // 座標なしを除外
+      .not("long", "is", null) // 座標なしを除外
+      .eq("archived", false)
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      console.error("Error fetching district stats:", error);
+      throw error;
+    }
+
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+  }
+
+  return { totalCount: rows.length, statusCounts: countBoardsByStatus(rows) };
 }
 
 // ===== Archive Functions =====

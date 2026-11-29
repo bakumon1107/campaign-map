@@ -21,12 +21,12 @@ describe("defaultUrl", () => {
 });
 
 describe("config", () => {
-  test("タイトルが正しく設定されている", () => {
-    expect(config.title).toBe("地域ポスターマップ");
+  test("環境変数未設定時はデフォルトのサイト名になる", () => {
+    expect(config.title).toBe("ポスター掲示板マップ");
   });
 
-  test("説明が正しく設定されている", () => {
-    expect(config.description).toContain("政治活動をもっと身近に");
+  test("環境変数未設定時はデフォルトの説明になる", () => {
+    expect(config.description).toContain("ポスター掲示板");
   });
 
   test("デフォルト画像パスが設定されている", () => {

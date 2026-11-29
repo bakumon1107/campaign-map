@@ -49,6 +49,8 @@ interface PosterMapWithClusterProps {
   currentUserId?: string;
   userEditedBoardIds?: Set<string>;
   defaultZoom?: number;
+  /** trueなら掲示板の読み込み後、全掲示板が収まる範囲へ一度だけ自動でズームする */
+  fitToBoards?: boolean;
 }
 
 // Create custom marker icon with status color
@@ -184,8 +186,10 @@ export default function PosterMapWithCluster({
   currentUserId: userIdFromProps,
   userEditedBoardIds,
   defaultZoom: defaultZoomProp,
+  fitToBoards = false,
 }: PosterMapWithClusterProps) {
   const mapRef = useRef<L.Map | null>(null);
+  const hasFittedRef = useRef(false);
   const markerClusterRef = useRef<L.MarkerClusterGroup | null>(null);
   const currentMarkerRef = useRef<L.CircleMarker | null>(null);
   const [currentPos, setCurrentPos] = useState<[number, number] | null>(null);
@@ -411,6 +415,22 @@ export default function PosterMapWithCluster({
     }
   }, [filteredBoards, onBoardClick]);
 
+  // 区割りごとに中心座標を持たなくて済むよう、掲示板全体が収まる範囲へ自動でズームする。
+  // 利用者が操作した後に勝手に動かないよう、初回の1回だけ実行する。
+  useEffect(() => {
+    if (!fitToBoards || hasFittedRef.current || !mapRef.current) return;
+    const points = boards
+      .filter((b) => b.lat != null && b.long != null)
+      .map((b) => [b.lat, b.long] as [number, number]);
+    if (points.length === 0) return;
+
+    mapRef.current.fitBounds(L.latLngBounds(points), {
+      padding: [24, 24],
+      maxZoom: 16,
+    });
+    hasFittedRef.current = true;
+  }, [boards, fitToBoards]);
+
   // 画面を開いた瞬間から現在地をwatchし、移動に追従
   useEffect(() => {
     if (!navigator.geolocation) {
@@ -464,6 +484,8 @@ export default function PosterMapWithCluster({
         mapRef.current = null;
         markerClusterRef.current = null;
       }
+      // 地図を作り直したら再度フィットさせる（StrictModeの二重マウント対策）
+      hasFittedRef.current = false;
     };
   }, []);
 

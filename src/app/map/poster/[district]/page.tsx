@@ -1,34 +1,44 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PageBreadcrumb } from "@/components/common/page-breadcrumb";
-import { getPosterBoardStatsByDistrictAction } from "@/features/map-poster/actions/poster-boards";
+import { siteConfig } from "@/config/site";
+import {
+  getPosterBoardStatsByDistrictAction,
+  getUserEditedBoardIdsByDistrictAction,
+} from "@/features/map-poster/actions/poster-boards";
 import DetailedPosterMapClient from "@/features/map-poster/components/detailed-poster-map-client";
 import { getDistrictsWithBoards } from "@/features/map-poster/loaders/poster-boards-loaders";
+import { decodeDistrictParam } from "@/features/map-poster/utils/district-slug";
 import { createClient } from "@/lib/supabase/client";
+
+export const dynamic = "force-dynamic";
+
+// 地図の初期表示（掲示板読み込み後は掲示板全体が収まるよう自動でズームする）
+const JAPAN_CENTER: [number, number] = [36.2048, 138.2529];
+const JAPAN_ZOOM = 6;
+
+async function findDistrict(param: string): Promise<string | undefined> {
+  const name = decodeDistrictParam(param);
+  const validDistricts = await getDistrictsWithBoards();
+  return validDistricts.find((d) => d === name);
+}
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ district: string }>;
 }): Promise<Metadata> {
-  const { district: districtKey } = await params;
+  const { district: districtParam } = await params;
+  const district = await findDistrict(districtParam);
 
-  const validDistricts = await getDistrictsWithBoards();
-  const matchedDistrict = validDistricts.find(
-    (d) => d.toLowerCase().replace(/[^a-z0-9]/g, "-") === districtKey,
-  );
-
-  if (matchedDistrict) {
+  if (district) {
     return {
-      title: `${matchedDistrict}のポスター掲示板マップ`,
-      description: `${matchedDistrict}のポスター掲示板の配置状況を確認できます`,
+      title: `${district}のポスター掲示板 | ${siteConfig.name}`,
+      description: `${district}のポスター掲示板の配置状況を確認できます`,
     };
   }
 
-  return {
-    title: "ポスター掲示板マップ",
-    description: "ポスター掲示板の配置状況を確認できます",
-  };
+  return { title: siteConfig.name, description: siteConfig.description };
 }
 
 export default async function DistrictPosterMapPage({
@@ -36,47 +46,49 @@ export default async function DistrictPosterMapPage({
 }: {
   params: Promise<{ district: string }>;
 }) {
-  const { district: districtKey } = await params;
+  const { district: districtParam } = await params;
+  const district = await findDistrict(districtParam);
 
-  const validDistricts = await getDistrictsWithBoards();
-  const matchedDistrict = validDistricts.find(
-    (d) => d.toLowerCase().replace(/[^a-z0-9]/g, "-") === districtKey,
-  );
-
-  if (!matchedDistrict) {
+  if (!district) {
     return redirect("/map/poster");
   }
 
-  const districtJp = matchedDistrict;
-  const center: [number, number] = [36.2048, 138.2529];
-  const defaultZoom = 6;
-  const stats = await getPosterBoardStatsByDistrictAction(districtJp);
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    stats,
+    {
+      data: { user },
+    },
+  ] = await Promise.all([
+    getPosterBoardStatsByDistrictAction(district),
+    supabase.auth.getUser(),
+  ]);
+
+  const userEditedBoardIds = user
+    ? await getUserEditedBoardIdsByDistrictAction(district, user.id)
+    : [];
 
   return (
     <>
       <div className="container mx-auto max-w-7xl px-4 pt-4">
         <PageBreadcrumb
           items={[
-            { label: "ホーム", href: "/" },
-            { label: "ポスター掲示板マップ", href: "/map/poster" },
-            { label: districtJp },
+            { label: siteConfig.name, href: "/map/poster" },
+            { label: district },
           ]}
         />
       </div>
       <DetailedPosterMapClient
         userId={user?.id}
-        prefecture={districtJp}
-        prefectureName={districtJp}
-        center={center}
+        prefecture={district}
+        prefectureName={district}
+        center={JAPAN_CENTER}
         initialStats={stats}
         boardTotal={null}
-        userEditedBoardIds={[]}
-        defaultZoom={defaultZoom}
+        userEditedBoardIds={userEditedBoardIds}
+        defaultZoom={JAPAN_ZOOM}
         isDistrict={true}
+        fitToBoards={true}
       />
     </>
   );

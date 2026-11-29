@@ -178,21 +178,12 @@ sender_name = "env(SMTP_SENDER_NAME)"
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
-[auth.email.template.confirmation]
-subject = "地域ポスターマップ メールアドレス確認"
-content_path = "./supabase/templates/confirmation.html"
-[auth.email.template.invite]
-subject = "地域ポスターマップ 招待メール"
-content_path = "./supabase/templates/invite.html"
-[auth.email.template.recovery]
-subject = "地域ポスターマップ パスワードリセット"
-content_path = "./supabase/templates/recovery.html"
-[auth.email.template.magic_link]
-subject = "地域ポスターマップ ログインメール"
-content_path = "./supabase/templates/magic_link.html"
-[auth.email.template.email_change]
-subject = "地域ポスターマップ メールアドレス変更"
-content_path = "./supabase/templates/email_change.html"
+# メールテンプレートは元プロジェクトのブランディングを含むため削除済み。
+# 独自のテンプレートを使う場合は supabase/templates/*.html を作成し、以下のように設定する。
+# （メンバーは `pnpm run member:create` で管理者が登録するため、通常は確認メール等は送られない）
+# [auth.email.template.recovery]
+# subject = "パスワードリセット"
+# content_path = "./supabase/templates/recovery.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.

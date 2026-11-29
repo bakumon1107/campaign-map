@@ -4,6 +4,7 @@
 
 import type { Metadata } from "next";
 import { Noto_Sans_JP } from "next/font/google";
+import { siteConfig } from "@/config/site";
 
 export const defaultUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -13,8 +14,9 @@ export const defaultUrl =
 // ==========================================
 
 export const config = {
-  title: "地域ポスターマップ",
-  description: "地域のポスター掲示板の位置と状態を確認できます。",
+  // サイト名・説明は環境変数で差し替える（src/config/site.ts 参照）
+  title: siteConfig.name,
+  description: siteConfig.description,
   defaultImage: "/img/ogp-default.png?v=20250714",
   icons: {
     icon: [

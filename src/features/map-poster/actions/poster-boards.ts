@@ -4,14 +4,18 @@ import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/adminClient";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/types/supabase";
+import {
+  getPosterBoardDetail,
+  getPosterBoardStatsByDistrict,
+} from "../services/poster-boards";
 import type { BoardStatus } from "../types/poster-types";
 import { getPosterBoardStats } from "../use-cases/get-poster-board-stats";
-import { updateBoardStatus } from "../use-cases/update-board-status";
-import { mapUserToHistory } from "../utils/history-helpers";
 import {
-  countBoardsByStatus,
-  createEmptyStatusCounts,
-} from "../utils/poster-stats";
+  type UpdateBoardStatusResult,
+  updateBoardStatus,
+} from "../use-cases/update-board-status";
+import { mapUserToHistory } from "../utils/history-helpers";
+import { createEmptyStatusCounts } from "../utils/poster-stats";
 
 type PrefectureName = NonNullable<
   Database["public"]["Tables"]["poster_boards"]["Row"]["prefecture"]
@@ -97,30 +101,8 @@ export async function getPosterBoardStatsByDistrictAction(
   totalCount: number;
   statusCounts: Record<BoardStatus, number>;
 }> {
-  const supabase = await createAdminClient();
-
   try {
-    const { data, error } = await supabase
-      .from("poster_boards")
-      .select("status")
-      .eq("district", district)
-      .not("lat", "is", null) // 座標なしを除外
-      .not("long", "is", null) // 座標なしを除外
-      .eq("archived", false);
-
-    if (error) {
-      console.error("Error fetching district stats:", error);
-      return {
-        totalCount: 0,
-        statusCounts: createEmptyStatusCounts(),
-      };
-    }
-
-    const boards = data || [];
-    return {
-      totalCount: boards.length,
-      statusCounts: countBoardsByStatus(boards),
-    };
+    return await getPosterBoardStatsByDistrict(district);
   } catch (error) {
     console.error("Error in getPosterBoardStatsByDistrictAction:", error);
     return {
@@ -195,6 +177,15 @@ export async function getUserEditedBoardIdsByDistrictAction(
 
 // 個別の掲示板の履歴を取得
 export async function getBoardStatusHistoryAction(boardId: string) {
+  // 履歴にはメンバー名やメモが含まれるため、ログインユーザーのみに返す
+  const cookieStore = await cookies();
+  const {
+    data: { user },
+  } = await createServerClient(cookieStore).auth.getUser();
+  if (!user) {
+    return [];
+  }
+
   const supabase = await createAdminClient();
 
   // まず履歴データを取得
@@ -238,7 +229,7 @@ export async function updateBoardStatusAction(
   boardId: string,
   newStatus: BoardStatus,
   note?: string,
-) {
+): Promise<UpdateBoardStatusResult> {
   const supabase = await createAdminClient();
 
   // Get current user - required for history tracking
@@ -248,8 +239,15 @@ export async function updateBoardStatusAction(
     data: { user },
   } = await supabaseAuth.auth.getUser();
 
+  // 本番ではServer Actionの例外メッセージがクライアントに届かないため、失敗は戻り値で返す
   if (!user) {
-    throw new Error("User must be authenticated to update board status");
+    return { success: false, error: "ログインが必要です" };
+  }
+
+  // 対象外の区割り（他の選挙区）やアーカイブ済みの掲示板は更新させない
+  const board = await getPosterBoardDetail(boardId);
+  if (!board) {
+    return { success: false, error: "この掲示板は更新対象外です" };
   }
 
   return updateBoardStatus(supabase, {

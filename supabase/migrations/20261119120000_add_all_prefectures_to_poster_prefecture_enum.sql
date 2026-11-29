@@ -1,0 +1,36 @@
+-- 地方選挙でどの都道府県でも使えるよう、poster_prefecture_enum に残りの34都府県を追加する。
+-- 既存値の削除・並び替えは行わない（追加のみなので既存データに影響しない）。
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '青森県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '岩手県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '秋田県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '山形県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '福島県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '茨城県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '栃木県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '群馬県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '新潟県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '富山県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '石川県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '福井県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '山梨県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '岐阜県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '静岡県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '三重県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '滋賀県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '奈良県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '和歌山県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '鳥取県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '島根県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '岡山県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '広島県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '山口県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '徳島県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '香川県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '高知県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '佐賀県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '長崎県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '熊本県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '大分県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '宮崎県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '鹿児島県';
+ALTER TYPE poster_prefecture_enum ADD VALUE IF NOT EXISTS '沖縄県';

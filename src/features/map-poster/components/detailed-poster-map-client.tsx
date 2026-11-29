@@ -4,7 +4,7 @@ import { Archive, ArrowLeft, Copy, HelpCircle, MapPin } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { siteConfig } from "@/config/site";
 import { statusConfig } from "../config/status-config";
 import {
   JP_TO_EN_PREFECTURE,
@@ -46,6 +47,7 @@ import type {
   BoardStatus,
   PosterBoard,
   PosterBoardTotal,
+  StatusHistory,
 } from "../types/poster-types";
 import {
   calculateProgressRate,
@@ -63,8 +65,10 @@ const PosterMap = dynamic(() => import("./poster-map-with-cluster"), {
 });
 
 import {
+  getBoardStatusHistoryAction,
   getPosterBoardStatsAction,
   getPosterBoardStatsByDistrictAction,
+  getUserEditedBoardIdsByDistrictAction,
   updateBoardStatusAction,
 } from "../actions/poster-boards";
 
@@ -81,7 +85,13 @@ interface DetailedPosterMapClientProps {
   isArchive?: boolean;
   archiveElectionTerm?: string;
   archiveTermName?: string;
+  /** trueなら掲示板読み込み後に全掲示板が収まる範囲へ自動ズームする */
+  fitToBoards?: boolean;
 }
+
+// ログイン画面へ遷移する前に選んでいた掲示板を、戻ってきた後に開き直すためのキー
+const PENDING_BOARD_ID_KEY = "selectedBoardId";
+const PENDING_BOARD_AREA_KEY = "selectedBoardPrefecture";
 
 export default function DetailedPosterMapClient({
   userId,
@@ -96,6 +106,7 @@ export default function DetailedPosterMapClient({
   isArchive = false,
   archiveElectionTerm,
   archiveTermName,
+  fitToBoards = false,
 }: DetailedPosterMapClientProps) {
   const [boards, setBoards] = useState<PosterBoard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,6 +116,10 @@ export default function DetailedPosterMapClient({
   const [updateNote, setUpdateNote] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
+  const [selectedBoardForLogin, setSelectedBoardForLogin] =
+    useState<PosterBoard | null>(null);
+  const [history, setHistory] = useState<StatusHistory[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [stats, setStats] = useState(initialStats);
   const [_filters, setFilters] = useState({
@@ -126,6 +141,66 @@ export default function DetailedPosterMapClient({
     return new Set(userEditedBoardIds || []);
   });
   const router = useRouter();
+
+  const openUpdateDialog = useCallback(async (board: PosterBoard) => {
+    // 詳細データを取得（対象外の区割りの掲示板は null が返る）
+    const fullBoardData = await getPosterBoardDetail(board.id);
+    if (!fullBoardData) {
+      toast.error("掲示板の詳細情報の取得に失敗しました");
+      return;
+    }
+
+    setSelectedBoard(fullBoardData);
+    setUpdateStatus(fullBoardData.status);
+    setUpdateNote("");
+    setHistory([]);
+    setIsUpdateDialogOpen(true);
+  }, []);
+
+  // ログイン後に、ログイン前に選んでいた掲示板の報告ダイアログを開き直す
+  const hasRestoredPendingBoardRef = useRef(false);
+  useEffect(() => {
+    if (!userId || boards.length === 0 || hasRestoredPendingBoardRef.current)
+      return;
+    hasRestoredPendingBoardRef.current = true;
+    let savedBoardId: string | null = null;
+    let savedArea: string | null = null;
+    try {
+      savedBoardId = localStorage.getItem(PENDING_BOARD_ID_KEY);
+      savedArea = localStorage.getItem(PENDING_BOARD_AREA_KEY);
+      localStorage.removeItem(PENDING_BOARD_ID_KEY);
+      localStorage.removeItem(PENDING_BOARD_AREA_KEY);
+    } catch {
+      return; // プライベートモード等で localStorage が使えない場合は何もしない
+    }
+    if (!savedBoardId || savedArea !== prefecture) return;
+
+    const savedBoard = boards.find((board) => board.id === savedBoardId);
+    if (savedBoard) {
+      void openUpdateDialog(savedBoard);
+    }
+  }, [userId, boards, prefecture, openUpdateDialog]);
+
+  // 報告ダイアログを開いたら、その掲示板の更新履歴を読み込む
+  useEffect(() => {
+    if (!isUpdateDialogOpen || !selectedBoard || !userId) return;
+    let cancelled = false;
+    setLoadingHistory(true);
+    getBoardStatusHistoryAction(selectedBoard.id)
+      .then((data) => {
+        if (!cancelled) setHistory(data as unknown as StatusHistory[]);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("履歴の読み込みに失敗しました");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isUpdateDialogOpen, selectedBoard, userId]);
+
   // クリップボードにコピー
   const copyToClipboard = async (text: string, label = "内容") => {
     try {
@@ -172,13 +247,22 @@ export default function DetailedPosterMapClient({
               prefecture as Parameters<typeof getPosterBoardStatsAction>[0],
             );
         setStats(newStats);
+
+        // 「自分が更新した掲示板」の表示・フィルター用IDを最新化する
+        if (userId && isDistrict) {
+          const editedIds = await getUserEditedBoardIdsByDistrictAction(
+            prefecture,
+            userId,
+          );
+          setUserEditedBoardIdsSet(new Set(editedIds));
+        }
       }
     } catch (_error) {
       toast.error("ポスター掲示板の読み込みに失敗しました");
     } finally {
       setLoading(false);
     }
-  }, [prefecture, isArchive, archiveElectionTerm, isDistrict]);
+  }, [prefecture, isArchive, archiveElectionTerm, isDistrict, userId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: ルート遷移時にコンポーネントが再マウントされるため、初回マウント時の単発実行で十分
   useEffect(() => {
@@ -193,23 +277,20 @@ export default function DetailedPosterMapClient({
       return;
     }
 
-    // 詳細データを取得
-    const fullBoardData = await getPosterBoardDetail(board.id);
-    if (!fullBoardData) {
-      toast.error("掲示板の詳細情報の取得に失敗しました");
+    if (!userId) {
+      // ログイン後に同じ掲示板を開き直せるよう覚えておく
+      try {
+        localStorage.setItem(PENDING_BOARD_ID_KEY, board.id);
+        localStorage.setItem(PENDING_BOARD_AREA_KEY, prefecture);
+      } catch {
+        // localStorage が使えなくてもログイン自体はできるので無視する
+      }
+      setSelectedBoardForLogin(board);
+      setIsLoginDialogOpen(true);
       return;
     }
 
-    setSelectedBoard(fullBoardData);
-    if (userId) {
-      setSelectedBoard(fullBoardData);
-      setUpdateStatus(fullBoardData.status);
-      setUpdateNote("");
-      setIsUpdateDialogOpen(true);
-    } else {
-      setSelectedBoard(null);
-      setIsLoginDialogOpen(true);
-    }
+    await openUpdateDialog(board);
   };
 
   const handleStatusUpdate = async () => {
@@ -217,7 +298,15 @@ export default function DetailedPosterMapClient({
 
     setIsUpdating(true);
     try {
-      await updateBoardStatusAction(selectedBoard.id, updateStatus, updateNote);
+      const result = await updateBoardStatusAction(
+        selectedBoard.id,
+        updateStatus,
+        updateNote,
+      );
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("ステータスを更新しました");
       setIsUpdateDialogOpen(false);
       setSelectedBoard(null);
@@ -287,12 +376,21 @@ export default function DetailedPosterMapClient({
           </Button>
         </Link>
         <div className="flex items-center gap-2 flex-1">
-          <h1 className="text-lg font-bold">
-            {prefectureName}のポスター掲示板
-          </h1>
-          <p className="text-xs text-muted-foreground hidden sm:block">
-            読み取り専用
-          </p>
+          <div>
+            {siteConfig.electionName && (
+              <p className="text-xs text-muted-foreground">
+                {siteConfig.electionName}
+              </p>
+            )}
+            <h1 className="text-lg font-bold">
+              {prefectureName}のポスター掲示板
+            </h1>
+          </div>
+          {!userId && !isArchive && (
+            <p className="text-xs text-muted-foreground hidden sm:block">
+              閲覧のみ（更新はログインが必要です）
+            </p>
+          )}
           {!isArchive && (
             <Button
               variant="ghost"
@@ -321,6 +419,7 @@ export default function DetailedPosterMapClient({
           onFilterChange={setFilters}
           userEditedBoardIds={userEditedBoardIdsSet}
           defaultZoom={defaultZoom}
+          fitToBoards={fitToBoards}
         />
       </div>
 
@@ -385,45 +484,6 @@ export default function DetailedPosterMapClient({
         </div>
       </div>
 
-      <Dialog
-        open={selectedBoard !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedBoard(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>掲示板の詳細</DialogTitle>
-            <DialogDescription>
-              {selectedBoard?.name ||
-                selectedBoard?.address ||
-                selectedBoard?.number}
-            </DialogDescription>
-          </DialogHeader>
-          {selectedBoard && (
-            <div className="space-y-2 text-sm">
-              <p>
-                {selectedBoard.prefecture} {selectedBoard.city}{" "}
-                {selectedBoard.address}
-              </p>
-              {selectedBoard.number && <p>番号: {selectedBoard.number}</p>}
-              {selectedBoard.status && (
-                <p>
-                  状態:{" "}
-                  {statusConfig[selectedBoard.status as BoardStatus]?.label ||
-                    selectedBoard.status}
-                </p>
-              )}
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedBoard(null)}>
-              閉じる
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={isLoginDialogOpen} onOpenChange={setIsLoginDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -432,10 +492,31 @@ export default function DetailedPosterMapClient({
               掲示板の状況を更新するにはログインしてください。
             </DialogDescription>
           </DialogHeader>
+          {selectedBoardForLogin && (
+            <div className="rounded-md bg-muted p-3 text-sm">
+              <p className="font-medium">
+                {selectedBoardForLogin.number &&
+                  `#${selectedBoardForLogin.number} `}
+                {selectedBoardForLogin.name}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {selectedBoardForLogin.city} {selectedBoardForLogin.address}
+              </p>
+            </div>
+          )}
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
-              onClick={() => setIsLoginDialogOpen(false)}
+              onClick={() => {
+                // ログインしない場合は、後で勝手にダイアログが開かないよう保存分を消す
+                try {
+                  localStorage.removeItem(PENDING_BOARD_ID_KEY);
+                  localStorage.removeItem(PENDING_BOARD_AREA_KEY);
+                } catch {
+                  // 無視
+                }
+                setIsLoginDialogOpen(false);
+              }}
             >
               キャンセル
             </Button>
@@ -464,11 +545,42 @@ export default function DetailedPosterMapClient({
           <DialogHeader>
             <DialogTitle>ポスターの状況を報告</DialogTitle>
             <DialogDescription>
-              {selectedBoard?.name ||
-                selectedBoard?.address ||
-                selectedBoard?.number}
+              {selectedBoard?.number && `#${selectedBoard.number} `}
+              {selectedBoard?.name || selectedBoard?.address}
             </DialogDescription>
           </DialogHeader>
+          {selectedBoard && (
+            <div className="space-y-2 text-sm">
+              {/* 他の選挙区の掲示板と取り違えないよう、選挙名と区割りを明示する */}
+              <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+                {siteConfig.electionName && (
+                  <span className="font-semibold">
+                    {siteConfig.electionName}{" "}
+                  </span>
+                )}
+                「{selectedBoard.district ?? prefectureName}」の掲示場です
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-muted-foreground">
+                  {selectedBoard.city} {selectedBoard.address}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 shrink-0 p-0"
+                  onClick={() =>
+                    copyToClipboard(
+                      `${selectedBoard.city ?? ""}${selectedBoard.address ?? ""}`,
+                      "住所",
+                    )
+                  }
+                  title="住所をコピー"
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="poster-status">状態</Label>
@@ -494,9 +606,46 @@ export default function DetailedPosterMapClient({
                 id="poster-note"
                 value={updateNote}
                 onChange={(event) => setUpdateNote(event.target.value)}
+                placeholder="「ポスターが破れていた」「他のポスターで隠れていた」など"
                 rows={3}
               />
             </div>
+          </div>
+          {/* 更新履歴 */}
+          <div className="max-h-48 overflow-y-auto border-t pt-4">
+            <h3 className="mb-2 font-semibold">更新履歴</h3>
+            {loadingHistory ? (
+              <div className="text-sm text-muted-foreground">読み込み中...</div>
+            ) : history.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                履歴がありません
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {history.map((item) => (
+                  <div key={item.id} className="text-sm">
+                    <div className="text-muted-foreground">
+                      {statusConfig[item.previous_status as BoardStatus]
+                        ?.label ||
+                        item.previous_status ||
+                        "—"}
+                      →
+                      {statusConfig[item.new_status as BoardStatus]?.label ||
+                        item.new_status}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(item.created_at).toLocaleString("ja-JP")}
+                      {item.user?.name && (
+                        <span className="ml-2">by {item.user.name}</span>
+                      )}
+                      {item.note && (
+                        <span className="ml-2">「{item.note}」</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <DialogFooter className="gap-2">
             <Button
@@ -530,9 +679,10 @@ export default function DetailedPosterMapClient({
             </div>
 
             <div className="space-y-2">
-              <h4 className="font-semibold">掲示板の詳細を見る</h4>
+              <h4 className="font-semibold">貼った状況を報告する</h4>
               <p className="text-sm text-muted-foreground">
-                地図上のマーカーをタップすると、掲示板の位置・番号・住所を確認できます。
+                地図上のマーカーをタップすると、掲示板の番号・住所・更新履歴を確認し、状況を報告できます（ログインが必要です）。
+                フィルターの「自分が更新した掲示板」で、自分が報告した掲示板だけを表示できます。
               </p>
             </div>
 
