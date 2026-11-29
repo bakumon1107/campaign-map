@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import type { SiteRegion } from "@/features/site-settings/types";
 import { statusConfig } from "../config/status-config";
 import {
   JP_TO_EN_PREFECTURE,
@@ -88,6 +89,8 @@ interface DetailedPosterMapClientProps {
   fitToBoards?: boolean;
   /** 見出しの上・報告画面に出す一文（空なら非表示） */
   subtitle?: string;
+  /** 管理画面で設定した対象地域 */
+  region?: SiteRegion | null;
 }
 
 // ログイン画面へ遷移する前に選んでいた掲示板を、戻ってきた後に開き直すためのキー
@@ -109,6 +112,7 @@ export default function DetailedPosterMapClient({
   archiveTermName,
   fitToBoards = false,
   subtitle = "",
+  region = null,
 }: DetailedPosterMapClientProps) {
   const [boards, setBoards] = useState<PosterBoard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -420,6 +424,7 @@ export default function DetailedPosterMapClient({
           userEditedBoardIds={userEditedBoardIdsSet}
           defaultZoom={defaultZoom}
           fitToBoards={fitToBoards}
+          region={region}
         />
       </div>
 

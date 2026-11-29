@@ -43,7 +43,10 @@ export default async function PostingEventPage({
     );
   }
 
-  const event = await getEventBySlug(slug);
+  const [event, settings] = await Promise.all([
+    getEventBySlug(slug),
+    getSiteSettings(),
+  ]);
 
   if (!event) {
     return notFound();
@@ -56,6 +59,7 @@ export default async function PostingEventPage({
       eventTitle={event.title}
       isAdmin={isAdmin(user) || isPostingAdmin(user)}
       isEventActive={event.is_active}
+      region={settings.region}
     />
   );
 }

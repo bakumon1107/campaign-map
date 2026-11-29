@@ -9,7 +9,9 @@ import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import "../styles/poster-map.css";
 import "../styles/poster-map-filter.css";
 import { Expand, Minimize } from "lucide-react";
+import type { SiteRegion } from "@/features/site-settings/types";
 import { MAX_ZOOM } from "@/lib/constants/mission-config";
+import { applyRegionToMap } from "@/lib/map/region-layer";
 import type { Database } from "@/lib/types/supabase";
 import {
   getPrefectureDefaultZoom,
@@ -51,6 +53,8 @@ interface PosterMapWithClusterProps {
   defaultZoom?: number;
   /** trueなら掲示板の読み込み後、全掲示板が収まる範囲へ一度だけ自動でズームする */
   fitToBoards?: boolean;
+  /** 管理画面で設定した対象地域（あれば地図をその周辺に限定する） */
+  region?: SiteRegion | null;
 }
 
 // Create custom marker icon with status color
@@ -187,6 +191,7 @@ export default function PosterMapWithCluster({
   userEditedBoardIds,
   defaultZoom: defaultZoomProp,
   fitToBoards = false,
+  region,
 }: PosterMapWithClusterProps) {
   const mapRef = useRef<L.Map | null>(null);
   const hasFittedRef = useRef(false);
@@ -345,6 +350,15 @@ export default function PosterMapWithCluster({
     }
   }, [center, prefectureKey, defaultZoomProp]);
 
+  // 対象地域があれば、地図をその周辺に限定し、地域の外をグレー表示する。
+  // まず地域全体を表示し、掲示板の読み込み後は下の fitToBoards で掲示板の範囲に寄せる。
+  // （このエフェクトのクリーンアップは、地図を破棄するエフェクトより先に実行される）
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !region) return;
+    return applyRegionToMap(L, map, region, { fit: true });
+  }, [region]);
+
   useEffect(() => {
     if (!markerClusterRef.current) return;
 
@@ -424,9 +438,11 @@ export default function PosterMapWithCluster({
       .map((b) => [b.lat, b.long] as [number, number]);
     if (points.length === 0) return;
 
+    // アニメーション中の移動指示は無視されることがあるため、初回はアニメーションなしで合わせる
     mapRef.current.fitBounds(L.latLngBounds(points), {
       padding: [24, 24],
       maxZoom: 16,
+      animate: false,
     });
     hasFittedRef.current = true;
   }, [boards, fitToBoards]);

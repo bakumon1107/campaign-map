@@ -4,8 +4,10 @@ import type { Layer, Map as LeafletMap, Marker } from "leaflet";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { isPointInBBox } from "@/features/site-settings/utils/region-geometry";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import { useCurrentLocation } from "@/lib/hooks/use-current-location";
+import { applyRegionToMap } from "@/lib/map/region-layer";
 import type { Json } from "@/lib/types/supabase";
 import { logger } from "@/lib/utils/logger";
 import {
@@ -56,8 +58,24 @@ export default function PostingPageClient({
   eventTitle,
   isAdmin,
   isEventActive,
+  region = null,
 }: PostingPageClientProps) {
   const [mapInstance, setMapInstance] = useState<LeafletMap | null>(null);
+
+  // 対象地域があれば、地域全体が見える位置で開き、地図をその周辺に限定する
+  useEffect(() => {
+    if (!mapInstance || !region) return;
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+    import("leaflet").then(({ default: L }) => {
+      if (cancelled) return;
+      cleanup = applyRegionToMap(L, mapInstance, region, { fit: true });
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [mapInstance, region]);
   const [showText, _setShowText] = useState(true);
   const textLayersRef = useRef<Set<Layer>>(new Set());
   const showTextRef = useRef(showText);
@@ -89,8 +107,12 @@ export default function PostingPageClient({
   // Ref to track isClusterMode for use in event handlers
   const isClusterModeRef = useRef(isClusterMode);
   // Current location hook
+  // 現在地が対象地域の外なら、開いたときに現在地へは飛ばない（地域の表示を優先する）
   const { currentPos, handleLocate } = useCurrentLocation(mapInstance, {
     flyToOnFirstLocation: true,
+    canFlyTo: region
+      ? ([lat, lng]) => isPointInBBox(lat, lng, region.bbox)
+      : undefined,
   });
   // Total posting count
   const [totalPostingCount, setTotalPostingCount] = useState<number>();

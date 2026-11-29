@@ -1,4 +1,5 @@
 import type { Layer, Marker } from "leaflet";
+import type { SiteRegion } from "@/features/site-settings/types";
 import type { Json } from "@/lib/types/supabase";
 import type { PostingShapeStatus } from "../config/status-config";
 
@@ -75,6 +76,8 @@ export interface PostingPageClientProps {
   eventTitle: string;
   isAdmin: boolean;
   isEventActive: boolean;
+  /** 管理画面で設定した対象地域（あれば地図をその周辺に限定する） */
+  region?: SiteRegion | null;
 }
 
 // === Leaflet and Geoman Types ===

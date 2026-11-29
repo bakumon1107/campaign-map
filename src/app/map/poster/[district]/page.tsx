@@ -94,6 +94,7 @@ export default async function DistrictPosterMapPage({
         isDistrict={true}
         fitToBoards={true}
         subtitle={settings.subtitle}
+        region={settings.region}
       />
     </>
   );

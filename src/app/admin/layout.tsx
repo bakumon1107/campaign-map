@@ -30,6 +30,9 @@ export default async function AdminLayout({
           <Link href="/admin" className="pb-2 hover:underline">
             基本設定
           </Link>
+          <Link href="/admin/region" className="pb-2 hover:underline">
+            地域設定
+          </Link>
         </nav>
       </div>
       {children}
