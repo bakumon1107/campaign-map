@@ -1,4 +1,8 @@
 import { type FeatureKey, normalizeFeatures } from "@/config/site";
+import {
+  DEFAULT_COMPLETED_COLOR,
+  isCompletedColorKey,
+} from "@/config/status-colors";
 import type {
   BBox,
   GeoJSONMultiPolygon,
@@ -74,6 +78,9 @@ export function mergeSiteSettings(
         ? row.target_districts.filter((d) => d.trim().length > 0)
         : [...defaults.targetDistricts],
     region: row ? parseRegion(row) : null,
+    completedColor: isCompletedColorKey(row?.completed_color)
+      ? row.completed_color
+      : DEFAULT_COMPLETED_COLOR,
   };
 }
 

@@ -112,7 +112,7 @@ export default function PosterMapPageClientOptimized({
               <div className="text-sm text-muted-foreground">総掲示板数</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-2xl font-bold text-(--status-done)">
                 {totalStats.completed.toLocaleString()}
               </div>
               <div className="text-sm text-muted-foreground">完了</div>
@@ -131,7 +131,7 @@ export default function PosterMapPageClientOptimized({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
               <div
-                className="h-full bg-linear-to-r from-blue-500 to-green-500 transition-all duration-300"
+                className="h-full bg-(--status-done) transition-all duration-300"
                 style={{ width: `${totalStats.percentage}%` }}
               />
             </div>
@@ -215,7 +215,7 @@ export default function PosterMapPageClientOptimized({
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
                           <div
-                            className="h-full bg-linear-to-r from-blue-500 to-green-500 transition-all duration-300"
+                            className="h-full bg-(--status-done) transition-all duration-300"
                             style={{ width: `${completionRate}%` }}
                           />
                         </div>

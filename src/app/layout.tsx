@@ -1,5 +1,6 @@
 import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/common/navbar";
+import { getCompletedColor } from "@/config/status-colors";
 import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { generateRootMetadata, notoSansJP } from "@/lib/utils/metadata";
 import Footer from "./footer";
@@ -28,13 +29,26 @@ export const viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // 「完了」の色を CSS 変数としてページ全体に設定する（マーカー・バッジ・ポリゴンが参照）
+  const settings = await getSiteSettings();
+  const doneColor = getCompletedColor(settings.completedColor);
+  const statusColorVars = {
+    "--status-done": doneColor.color,
+    "--status-done-fill": doneColor.fill,
+  } as React.CSSProperties;
+
   return (
-    <html lang="ja" className={notoSansJP.variable} suppressHydrationWarning>
+    <html
+      lang="ja"
+      className={notoSansJP.variable}
+      style={statusColorVars}
+      suppressHydrationWarning
+    >
       <body className="bg-background text-foreground">
         {GTM_ID && (
           <>

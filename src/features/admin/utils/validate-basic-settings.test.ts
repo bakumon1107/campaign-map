@@ -19,6 +19,7 @@ describe("validateBasicSettings", () => {
         ["features", "poster"],
         ["targetDistricts", "A区"],
         ["targetDistricts", "A区"],
+        ["completedColor", "sakura"],
       ]),
       districts,
     );
@@ -30,8 +31,30 @@ describe("validateBasicSettings", () => {
         subtitle: "",
         features: ["poster", "posting"],
         targetDistricts: ["A区"],
+        completedColor: "sakura",
       },
     });
+  });
+
+  it("完了の色は未指定なら標準、不明な値はエラー", () => {
+    const ok = validateBasicSettings(
+      form([
+        ["siteName", "x"],
+        ["features", "poster"],
+      ]),
+      districts,
+    );
+    expect(ok.ok && ok.value.completedColor).toBe("green");
+
+    const ng = validateBasicSettings(
+      form([
+        ["siteName", "x"],
+        ["features", "poster"],
+        ["completedColor", "rainbow"],
+      ]),
+      districts,
+    );
+    expect(ng).toEqual({ ok: false, error: "完了の色が正しくありません" });
   });
 
   it("サイト名は必須", () => {

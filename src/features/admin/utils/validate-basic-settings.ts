@@ -1,4 +1,9 @@
 import { type FeatureKey, normalizeFeatures } from "@/config/site";
+import {
+  type CompletedColorKey,
+  DEFAULT_COMPLETED_COLOR,
+  isCompletedColorKey,
+} from "@/config/status-colors";
 
 export const SITE_NAME_MAX = 100;
 export const SITE_DESCRIPTION_MAX = 300;
@@ -10,6 +15,7 @@ export interface BasicSettingsInput {
   subtitle: string;
   features: FeatureKey[];
   targetDistricts: string[];
+  completedColor: CompletedColorKey;
 }
 
 export type ValidationResult =
@@ -46,6 +52,7 @@ export function validateBasicSettings(
   const targetDistricts = Array.from(
     new Set(getStrings(formData, "targetDistricts")),
   );
+  const rawColor = getString(formData, "completedColor");
 
   if (!siteName) {
     return { ok: false, error: "サイト名を入力してください" };
@@ -71,6 +78,9 @@ export function validateBasicSettings(
   if (!rawFeatures.some((f) => f === "poster" || f === "posting")) {
     return { ok: false, error: "使う機能を1つ以上選んでください" };
   }
+  if (rawColor && !isCompletedColorKey(rawColor)) {
+    return { ok: false, error: "完了の色が正しくありません" };
+  }
   const unknown = targetDistricts.filter((d) => !knownDistricts.includes(d));
   if (unknown.length > 0) {
     return {
@@ -87,6 +97,9 @@ export function validateBasicSettings(
       subtitle,
       features: normalizeFeatures(rawFeatures),
       targetDistricts,
+      completedColor: isCompletedColorKey(rawColor)
+        ? rawColor
+        : DEFAULT_COMPLETED_COLOR,
     },
   };
 }

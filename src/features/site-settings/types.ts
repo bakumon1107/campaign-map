@@ -1,4 +1,5 @@
 import type { FeatureKey } from "@/config/site";
+import type { CompletedColorKey } from "@/config/status-colors";
 import type { Tables } from "@/lib/types/supabase";
 
 export type SiteSettingsRow = Tables<"site_settings">;
@@ -26,4 +27,6 @@ export interface SiteSettings {
   features: FeatureKey[];
   targetDistricts: string[];
   region: SiteRegion | null;
+  /** 「完了」の色（src/config/status-colors.ts のプリセットのキー） */
+  completedColor: CompletedColorKey;
 }

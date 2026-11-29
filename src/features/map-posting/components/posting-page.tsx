@@ -4,6 +4,7 @@ import type { Layer, Map as LeafletMap, Marker } from "leaflet";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { resolveCssColor } from "@/config/status-colors";
 import { isPointInBBox } from "@/features/site-settings/utils/region-geometry";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import { useCurrentLocation } from "@/lib/hooks/use-current-location";
@@ -533,9 +534,10 @@ export default function PostingPageClient({
               layer = L.geoJSON(
                 shape.coordinates as unknown as GeoJSON.Polygon,
                 {
+                  // Leaflet のポリゴンは CSS 変数を解釈できないため実際の色に変換する
                   style: {
-                    color: statusConfig.color,
-                    fillColor: statusConfig.fillColor,
+                    color: resolveCssColor(statusConfig.color),
+                    fillColor: resolveCssColor(statusConfig.fillColor),
                     fillOpacity: statusConfig.fillOpacity,
                   },
                 },
@@ -1019,7 +1021,8 @@ export default function PostingPageClient({
 
         /* Posting count label styles */
         .posting-count-label {
-          background: rgba(16, 185, 129, 0.95);
+          /* 配布枚数ラベルは「配布完了」の色（管理画面で選択）に合わせる */
+          background: var(--status-done);
           color: white;
           font-size: 12px;
           font-weight: bold;

@@ -39,7 +39,7 @@ const statusColors: Record<BoardStatus, string> = {
   not_yet: "#6B7280", // gray
   not_yet_dangerous: "#6B7280", // gray
   reserved: "#F59E0B", // yellow/orange
-  done: "#10B981", // green
+  done: "var(--status-done)", // 管理画面で選んだ色（CSS変数）
   error_wrong_place: "#EF4444", // red
   error_damaged: "#EF4444", // red
   error_wrong_poster: "#EF4444", // red

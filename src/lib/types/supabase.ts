@@ -1015,6 +1015,7 @@ export type Database = {
       };
       site_settings: {
         Row: {
+          completed_color: string | null;
           features: string[] | null;
           id: boolean;
           region_bbox: Json | null;
@@ -1028,6 +1029,7 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          completed_color?: string | null;
           features?: string[] | null;
           id?: boolean;
           region_bbox?: Json | null;
@@ -1041,6 +1043,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          completed_color?: string | null;
           features?: string[] | null;
           id?: boolean;
           region_bbox?: Json | null;

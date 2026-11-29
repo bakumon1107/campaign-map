@@ -8,6 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { FeatureKey } from "@/config/site";
+import {
+  COMPLETED_COLOR_PRESETS,
+  type CompletedColorKey,
+  type CompletedColorPreset,
+} from "@/config/status-colors";
 import type { SiteSettings } from "@/features/site-settings/types";
 import { updateBasicSettingsAction } from "../actions/site-settings-actions";
 import {
@@ -108,6 +113,36 @@ export function BasicSettingsForm({ settings, districts }: Props) {
           <p className="text-xs text-muted-foreground">
             1つだけにすると、トップページを挟まずその機能が開きます
           </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
+          <span className="text-sm font-semibold">完了の色</span>
+          <div className="flex gap-2" role="radiogroup" aria-label="完了の色">
+            {(
+              Object.entries(COMPLETED_COLOR_PRESETS) as [
+                CompletedColorKey,
+                CompletedColorPreset,
+              ][]
+            ).map(([key, preset]) => (
+              <label key={key} title={preset.label} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="completedColor"
+                  value={key}
+                  defaultChecked={settings.completedColor === key}
+                  aria-label={preset.label}
+                  className="peer sr-only"
+                />
+                <span
+                  className="block h-8 w-8 rounded-full border-2 border-white shadow ring-offset-2 transition peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500"
+                  style={{ backgroundColor: preset.color }}
+                  aria-hidden
+                />
+              </label>
+            ))}
+          </div>
         </CardContent>
       </Card>
 

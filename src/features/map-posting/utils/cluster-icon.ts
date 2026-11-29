@@ -145,7 +145,8 @@ export function createClusterIcon(cluster: any) {
 
       if (percentage >= 1) {
         segments.push(
-          `<circle cx="${center}" cy="${center}" r="${radius}" fill="${postingStatusColors[status]}" />`,
+          // CSS変数（完了の色）を使えるよう、fill は属性ではなく style で指定する
+          `<circle cx="${center}" cy="${center}" r="${radius}" style="fill: ${postingStatusColors[status]}" />`,
         );
         break;
       }
@@ -161,7 +162,7 @@ export function createClusterIcon(cluster: any) {
           cy="${center}"
           r="${radius}"
           fill="none"
-          stroke="${postingStatusColors[status]}"
+          style="stroke: ${postingStatusColors[status]}"
           stroke-width="${radius * 2}"
           stroke-dasharray="${strokeLength} ${gapLength}"
           stroke-dashoffset="0"

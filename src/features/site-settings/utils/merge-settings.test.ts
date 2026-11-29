@@ -28,6 +28,7 @@ function row(partial: Partial<SiteSettingsRow>): SiteSettingsRow {
     region_bbox: null,
     updated_at: "2026-11-29T00:00:00Z",
     updated_by: null,
+    completed_color: null,
     ...partial,
   };
 }
@@ -57,7 +58,19 @@ describe("mergeSiteSettings", () => {
       features: ["poster", "posting"],
       targetDistricts: ["A区"],
       region: null,
+      completedColor: "green",
     });
+  });
+
+  it("完了の色はプリセットのキーだけ受け付け、不明なら緑", () => {
+    expect(
+      mergeSiteSettings(row({ completed_color: "sakura" }), defaults)
+        .completedColor,
+    ).toBe("sakura");
+    expect(
+      mergeSiteSettings(row({ completed_color: "unknown" }), defaults)
+        .completedColor,
+    ).toBe("green");
   });
 
   it("DBの値を優先し、NULL・空白の項目だけ初期値を使う", () => {

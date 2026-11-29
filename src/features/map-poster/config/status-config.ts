@@ -13,7 +13,8 @@ export const statusConfig: Record<
     color: "bg-gray-500",
   },
   reserved: { label: "予約", color: "bg-yellow-500" },
-  done: { label: "完了", color: "bg-green-500" },
+  // 管理画面で選んだ色（src/app/layout.tsx が CSS 変数として設定）
+  done: { label: "完了", color: "bg-(--status-done)" },
   error_wrong_place: {
     label: "エラー（ポスター掲示板マップと実際の場所・番号が違う）",
     shortLabel: "場所違い",

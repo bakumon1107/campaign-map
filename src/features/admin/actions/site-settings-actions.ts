@@ -32,6 +32,7 @@ export async function updateBasicSettingsAction(
         subtitle: v.subtitle,
         features: v.features,
         target_districts: v.targetDistricts,
+        completed_color: v.completedColor,
       },
       user.id,
     );

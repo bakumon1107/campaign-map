@@ -443,7 +443,7 @@ export default function DetailedPosterMapClient({
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold text-green-600">
+              <span className="text-2xl font-bold text-(--status-done)">
                 {completedCount}
               </span>
               <span className="text-xs text-muted-foreground">完了</span>
