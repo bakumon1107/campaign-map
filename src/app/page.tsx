@@ -2,7 +2,8 @@ import { ChevronRight, Lock, MapPin, PenTool } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type FeatureKey, siteConfig } from "@/config/site";
+import type { FeatureKey } from "@/config/site";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 
 const FEATURE_CARDS: Record<
   FeatureKey,
@@ -32,8 +33,11 @@ const FEATURE_CARDS: Record<
   },
 };
 
-export default function Page() {
-  const features = siteConfig.features;
+export const dynamic = "force-dynamic";
+
+export default async function Page() {
+  const settings = await getSiteSettings();
+  const features = settings.features;
 
   // 有効な機能が1つだけなら、トップを挟まずその機能を開く
   if (features.length === 1) {
@@ -43,13 +47,16 @@ export default function Page() {
   return (
     <div className="container mx-auto max-w-3xl space-y-6 p-4">
       <div className="space-y-1">
-        {siteConfig.electionName && (
+        {settings.subtitle && (
+          <p className="text-sm text-muted-foreground">{settings.subtitle}</p>
+        )}
+        <h1 className="text-2xl font-bold">{settings.name}</h1>
+        <p className="text-muted-foreground">{settings.description}</p>
+        {settings.region?.name && (
           <p className="text-sm text-muted-foreground">
-            {siteConfig.electionName}
+            対象地域: {settings.region.name}
           </p>
         )}
-        <h1 className="text-2xl font-bold">{siteConfig.name}</h1>
-        <p className="text-muted-foreground">{siteConfig.description}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

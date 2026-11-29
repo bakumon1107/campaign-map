@@ -1,5 +1,6 @@
 import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/common/navbar";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { generateRootMetadata, notoSansJP } from "@/lib/utils/metadata";
 import Footer from "./footer";
 import "./globals.css";
@@ -10,8 +11,14 @@ import { Toaster } from "@/components/ui/sonner";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 
-//metadata.tsxでmetadataを管理
-export const generateMetadata = generateRootMetadata;
+// metadata.ts でメタデータを組み立てる（サイト名・説明は管理画面の設定を優先）
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+  return generateRootMetadata({
+    title: settings.name,
+    description: settings.description,
+  });
+}
 
 // Next.js 15でのviewport設定
 export const viewport = {

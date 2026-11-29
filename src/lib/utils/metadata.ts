@@ -63,19 +63,24 @@ export function sanitizeImageUrl(url: string): string | null {
 // ==========================================
 
 // デフォルトメタデータ
-export function createDefaultMetadata(): Metadata {
+// overrides には管理画面で設定したサイト名・説明を渡す（未指定なら環境変数の値）
+export function createDefaultMetadata(
+  overrides: { title?: string; description?: string } = {},
+): Metadata {
+  const title = overrides.title || config.title;
+  const description = overrides.description || config.description;
   return {
-    title: config.title,
-    description: config.description,
+    title,
+    description,
     openGraph: {
-      title: config.title,
-      description: config.description,
+      title,
+      description,
       images: [`${defaultUrl}${config.defaultImage}`],
     },
     twitter: {
       card: "summary_large_image",
-      title: config.title,
-      description: config.description,
+      title,
+      description,
       images: [`${defaultUrl}${config.defaultImage}`],
     },
     icons: config.icons,
@@ -89,6 +94,8 @@ export function createDefaultMetadata(): Metadata {
 // Next.js generateMetadata関数
 // ==========================================
 
-export async function generateRootMetadata(): Promise<Metadata> {
-  return createDefaultMetadata();
+export async function generateRootMetadata(
+  overrides: { title?: string; description?: string } = {},
+): Promise<Metadata> {
+  return createDefaultMetadata(overrides);
 }

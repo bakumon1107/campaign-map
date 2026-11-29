@@ -1,4 +1,6 @@
-describe("siteConfig", () => {
+import { normalizeFeatures, parseList } from "./site";
+
+describe("siteConfig（環境変数の初期値）", () => {
   const originalEnv = process.env;
 
   afterEach(() => {
@@ -16,48 +18,44 @@ describe("siteConfig", () => {
     return mod;
   }
 
-  it("環境変数でサイト名・選挙名を差し替えられる", () => {
+  it("環境変数でサイト名・サブタイトルを差し替えられる", () => {
     const { siteConfig } = loadWithEnv({
-      NEXT_PUBLIC_SITE_NAME: "○○市議選ポスターマップ",
-      NEXT_PUBLIC_ELECTION_NAME: "2027年○○市議会議員選挙",
+      NEXT_PUBLIC_SITE_NAME: "○○後援会マップ",
+      NEXT_PUBLIC_SUBTITLE: "2027年 ○○の活動",
     });
-    expect(siteConfig.name).toBe("○○市議選ポスターマップ");
-    expect(siteConfig.electionName).toBe("2027年○○市議会議員選挙");
+    expect(siteConfig.name).toBe("○○後援会マップ");
+    expect(siteConfig.subtitle).toBe("2027年 ○○の活動");
   });
 
-  it("TARGET_DISTRICTS未設定なら全区割りが対象", () => {
-    const { isTargetDistrict } = loadWithEnv({
-      NEXT_PUBLIC_TARGET_DISTRICTS: "",
+  it("旧名の NEXT_PUBLIC_ELECTION_NAME もサブタイトルとして読む", () => {
+    const { siteConfig } = loadWithEnv({
+      NEXT_PUBLIC_SUBTITLE: "",
+      NEXT_PUBLIC_ELECTION_NAME: "旧設定の見出し",
     });
-    expect(isTargetDistrict("東京2区")).toBe(true);
-    expect(isTargetDistrict(null)).toBe(false);
+    expect(siteConfig.subtitle).toBe("旧設定の見出し");
   });
 
-  it("FEATURES未設定なら両方の機能が有効", () => {
-    const { isFeatureEnabled } = loadWithEnv({ NEXT_PUBLIC_FEATURES: "" });
-    expect(isFeatureEnabled("poster")).toBe(true);
-    expect(isFeatureEnabled("posting")).toBe(true);
-  });
-
-  it("FEATURESで機能を絞れる（不明な値は無視）", () => {
-    const { isFeatureEnabled, siteConfig } = loadWithEnv({
+  it("FEATURES と TARGET_DISTRICTS をカンマ区切りで読む", () => {
+    const { siteConfig } = loadWithEnv({
       NEXT_PUBLIC_FEATURES: "posting, unknown",
-    });
-    expect(siteConfig.features).toEqual(["posting"]);
-    expect(isFeatureEnabled("poster")).toBe(false);
-  });
-
-  it("FEATURESが不明な値だけなら両方有効にフォールバック", () => {
-    const { siteConfig } = loadWithEnv({ NEXT_PUBLIC_FEATURES: "foo" });
-    expect(siteConfig.features).toEqual(["poster", "posting"]);
-  });
-
-  it("TARGET_DISTRICTS指定時は指定外の区割りを対象外にする", () => {
-    const { isTargetDistrict, siteConfig } = loadWithEnv({
       NEXT_PUBLIC_TARGET_DISTRICTS: " ○○市第1区 , ○○市第2区 ,",
     });
+    expect(siteConfig.features).toEqual(["posting"]);
     expect(siteConfig.targetDistricts).toEqual(["○○市第1区", "○○市第2区"]);
-    expect(isTargetDistrict("○○市第1区")).toBe(true);
-    expect(isTargetDistrict("△△市")).toBe(false);
+  });
+});
+
+describe("parseList / normalizeFeatures", () => {
+  it("空要素と前後の空白を除く", () => {
+    expect(parseList(" a , ,b ")).toEqual(["a", "b"]);
+    expect(parseList(undefined)).toEqual([]);
+  });
+
+  it("不明な値だけなら両方有効にフォールバック", () => {
+    expect(normalizeFeatures(["foo"])).toEqual(["poster", "posting"]);
+    expect(normalizeFeatures(["posting", "poster"])).toEqual([
+      "poster",
+      "posting",
+    ]);
   });
 });

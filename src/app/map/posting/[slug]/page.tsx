@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { siteConfig } from "@/config/site";
 import PostingPageClient from "@/features/map-posting/components/posting-page";
 import { getEventBySlug } from "@/features/map-posting/loaders/posting-events-loaders";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { createClient } from "@/lib/supabase/client";
 import { isAdmin, isPostingAdmin } from "@/lib/utils/admin";
 
@@ -22,8 +22,9 @@ export async function generateMetadata({
     return { title: "イベントが見つかりません" };
   }
 
+  const settings = await getSiteSettings();
   return {
-    title: `${event.title} - ポスティングマップ | ${siteConfig.name}`,
+    title: `${event.title} - ポスティングマップ | ${settings.name}`,
     description: event.description || `${event.title}のポスティングマップ`,
   };
 }
