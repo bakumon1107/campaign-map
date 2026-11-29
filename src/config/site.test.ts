@@ -33,6 +33,25 @@ describe("siteConfig", () => {
     expect(isTargetDistrict(null)).toBe(false);
   });
 
+  it("FEATURES未設定なら両方の機能が有効", () => {
+    const { isFeatureEnabled } = loadWithEnv({ NEXT_PUBLIC_FEATURES: "" });
+    expect(isFeatureEnabled("poster")).toBe(true);
+    expect(isFeatureEnabled("posting")).toBe(true);
+  });
+
+  it("FEATURESで機能を絞れる（不明な値は無視）", () => {
+    const { isFeatureEnabled, siteConfig } = loadWithEnv({
+      NEXT_PUBLIC_FEATURES: "posting, unknown",
+    });
+    expect(siteConfig.features).toEqual(["posting"]);
+    expect(isFeatureEnabled("poster")).toBe(false);
+  });
+
+  it("FEATURESが不明な値だけなら両方有効にフォールバック", () => {
+    const { siteConfig } = loadWithEnv({ NEXT_PUBLIC_FEATURES: "foo" });
+    expect(siteConfig.features).toEqual(["poster", "posting"]);
+  });
+
   it("TARGET_DISTRICTS指定時は指定外の区割りを対象外にする", () => {
     const { isTargetDistrict, siteConfig } = loadWithEnv({
       NEXT_PUBLIC_TARGET_DISTRICTS: " ○○市第1区 , ○○市第2区 ,",

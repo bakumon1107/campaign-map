@@ -73,7 +73,8 @@ export default async function DistrictPosterMapPage({
       <div className="container mx-auto max-w-7xl px-4 pt-4">
         <PageBreadcrumb
           items={[
-            { label: siteConfig.name, href: "/map/poster" },
+            { label: "トップ", href: "/" },
+            { label: "ポスター掲示板マップ", href: "/map/poster" },
             { label: district },
           ]}
         />

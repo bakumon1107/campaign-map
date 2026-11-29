@@ -8,7 +8,7 @@ import { districtToPath } from "@/features/map-poster/utils/district-slug";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: siteConfig.name,
+  title: `ポスター掲示板マップ | ${siteConfig.name}`,
   description: siteConfig.description,
 };
 

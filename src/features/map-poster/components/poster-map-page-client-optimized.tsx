@@ -92,7 +92,7 @@ export default function PosterMapPageClientOptimized({
             {siteConfig.electionName}
           </p>
         )}
-        <h1 className="text-2xl font-bold">{siteConfig.name}</h1>
+        <h1 className="text-2xl font-bold">ポスター掲示板マップ</h1>
         <p className="text-muted-foreground">
           地域を選択して、各地域のポスター掲示板の状況を確認できます
         </p>

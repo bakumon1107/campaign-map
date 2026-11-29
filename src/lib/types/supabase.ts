@@ -141,7 +141,7 @@ export type Database = {
           created_at: string;
           del_flg: boolean;
           id: string;
-          slug: string;
+          slug: string | null;
           sort_no: number;
           updated_at: string;
         };
@@ -151,7 +151,7 @@ export type Database = {
           created_at?: string;
           del_flg?: boolean;
           id: string;
-          slug: string;
+          slug?: string | null;
           sort_no?: number;
           updated_at?: string;
         };
@@ -161,7 +161,7 @@ export type Database = {
           created_at?: string;
           del_flg?: boolean;
           id?: string;
-          slug?: string;
+          slug?: string | null;
           sort_no?: number;
           updated_at?: string;
         };
@@ -343,7 +343,7 @@ export type Database = {
           max_achievement_count: number | null;
           ogp_image_url: string | null;
           required_artifact_type: string;
-          slug: string;
+          slug: string | null;
           title: string;
           updated_at: string;
         };
@@ -361,7 +361,7 @@ export type Database = {
           max_achievement_count?: number | null;
           ogp_image_url?: string | null;
           required_artifact_type?: string;
-          slug: string;
+          slug?: string | null;
           title: string;
           updated_at?: string;
         };
@@ -379,7 +379,7 @@ export type Database = {
           max_achievement_count?: number | null;
           ogp_image_url?: string | null;
           required_artifact_type?: string;
-          slug?: string;
+          slug?: string | null;
           title?: string;
           updated_at?: string;
         };
@@ -632,51 +632,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      posting_activities: {
-        Row: {
-          created_at: string;
-          id: string;
-          location_text: string;
-          mission_artifact_id: string;
-          posting_count: number;
-          shape_id: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: string;
-          location_text: string;
-          mission_artifact_id: string;
-          posting_count: number;
-          shape_id?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          location_text?: string;
-          mission_artifact_id?: string;
-          posting_count?: number;
-          shape_id?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "posting_activities_mission_artifact_id_fkey";
-            columns: ["mission_artifact_id"];
-            isOneToOne: false;
-            referencedRelation: "mission_artifacts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "posting_activities_shape_id_fkey";
-            columns: ["shape_id"];
-            isOneToOne: false;
-            referencedRelation: "posting_shapes";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       posting_events: {
         Row: {
           created_at: string | null;
@@ -720,6 +675,7 @@ export type Database = {
           lng: number | null;
           memo: string | null;
           postcode: string | null;
+          posting_count: number | null;
           prefecture: string | null;
           properties: Json | null;
           status: Database["public"]["Enums"]["posting_shape_status"];
@@ -739,6 +695,7 @@ export type Database = {
           lng?: number | null;
           memo?: string | null;
           postcode?: string | null;
+          posting_count?: number | null;
           prefecture?: string | null;
           properties?: Json | null;
           status?: Database["public"]["Enums"]["posting_shape_status"];
@@ -758,6 +715,7 @@ export type Database = {
           lng?: number | null;
           memo?: string | null;
           postcode?: string | null;
+          posting_count?: number | null;
           prefecture?: string | null;
           properties?: Json | null;
           status?: Database["public"]["Enums"]["posting_shape_status"];
@@ -846,7 +804,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           name: string;
-          slug: string;
+          slug: string | null;
           updated_at: string;
         };
         Insert: {
@@ -856,7 +814,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           name: string;
-          slug: string;
+          slug?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -866,7 +824,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           name?: string;
-          slug?: string;
+          slug?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1154,101 +1112,6 @@ export type Database = {
           token_expires_at?: string;
           updated_at?: string | null;
           user_id?: string;
-        };
-        Relationships: [];
-      };
-      tiktok_video_stats: {
-        Row: {
-          comment_count: number | null;
-          created_at: string | null;
-          id: string;
-          like_count: number | null;
-          recorded_at: string;
-          share_count: number | null;
-          tiktok_video_id: string | null;
-          view_count: number | null;
-        };
-        Insert: {
-          comment_count?: number | null;
-          created_at?: string | null;
-          id?: string;
-          like_count?: number | null;
-          recorded_at: string;
-          share_count?: number | null;
-          tiktok_video_id?: string | null;
-          view_count?: number | null;
-        };
-        Update: {
-          comment_count?: number | null;
-          created_at?: string | null;
-          id?: string;
-          like_count?: number | null;
-          recorded_at?: string;
-          share_count?: number | null;
-          tiktok_video_id?: string | null;
-          view_count?: number | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "tiktok_video_stats_tiktok_video_id_fkey";
-            columns: ["tiktok_video_id"];
-            isOneToOne: false;
-            referencedRelation: "tiktok_videos";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      tiktok_videos: {
-        Row: {
-          created_at: string | null;
-          creator_id: string;
-          creator_username: string | null;
-          description: string | null;
-          duration: number | null;
-          id: string;
-          is_active: boolean | null;
-          published_at: string | null;
-          tags: string[] | null;
-          thumbnail_url: string | null;
-          title: string | null;
-          updated_at: string | null;
-          user_id: string | null;
-          video_id: string;
-          video_url: string;
-        };
-        Insert: {
-          created_at?: string | null;
-          creator_id: string;
-          creator_username?: string | null;
-          description?: string | null;
-          duration?: number | null;
-          id?: string;
-          is_active?: boolean | null;
-          published_at?: string | null;
-          tags?: string[] | null;
-          thumbnail_url?: string | null;
-          title?: string | null;
-          updated_at?: string | null;
-          user_id?: string | null;
-          video_id: string;
-          video_url: string;
-        };
-        Update: {
-          created_at?: string | null;
-          creator_id?: string;
-          creator_username?: string | null;
-          description?: string | null;
-          duration?: number | null;
-          id?: string;
-          is_active?: boolean | null;
-          published_at?: string | null;
-          tags?: string[] | null;
-          thumbnail_url?: string | null;
-          title?: string | null;
-          updated_at?: string | null;
-          user_id?: string | null;
-          video_id?: string;
-          video_url?: string;
         };
         Relationships: [];
       };
@@ -2052,26 +1915,6 @@ export type Database = {
           xp: number;
         }[];
       };
-      get_period_mission_ranking: {
-        Args: {
-          p_limit?: number;
-          p_mission_id: string;
-          p_season_id?: string;
-          p_start_date?: string;
-        };
-        Returns: {
-          address_prefecture: string;
-          level: number;
-          mission_id: string;
-          rank: number;
-          total_points: number;
-          updated_at: string;
-          user_achievement_count: number;
-          user_id: string;
-          user_name: string;
-          xp: number;
-        }[];
-      };
       get_period_prefecture_ranking: {
         Args: {
           p_limit?: number;
@@ -2143,28 +1986,6 @@ export type Database = {
           user_count: number;
         }[];
       };
-      get_top_users_posting_count: {
-        Args: { user_ids: string[] };
-        Returns: {
-          posting_count: number;
-          user_id: string;
-        }[];
-      };
-      get_top_users_posting_count_by_mission: {
-        Args: {
-          p_season_id?: string;
-          target_mission_id: string;
-          user_ids: string[];
-        };
-        Returns: {
-          posting_count: number;
-          user_id: string;
-        }[];
-      };
-      get_total_posting_count_by_mission: {
-        Args: { p_season_id?: string; target_mission_id: string };
-        Returns: number;
-      };
       get_user_by_email: {
         Args: { user_email: string };
         Returns: {
@@ -2217,26 +2038,6 @@ export type Database = {
           xp: number;
         }[];
       };
-      get_user_period_mission_ranking: {
-        Args: {
-          p_mission_id: string;
-          p_season_id?: string;
-          p_start_date?: string;
-          p_user_id: string;
-        };
-        Returns: {
-          address_prefecture: string;
-          level: number;
-          mission_id: string;
-          rank: number;
-          total_points: number;
-          updated_at: string;
-          user_achievement_count: number;
-          user_id: string;
-          user_name: string;
-          xp: number;
-        }[];
-      };
       get_user_period_prefecture_ranking: {
         Args: {
           p_prefecture: string;
@@ -2269,18 +2070,6 @@ export type Database = {
           user_id: string;
           xp: number;
         }[];
-      };
-      get_user_posting_count: {
-        Args: { target_user_id: string };
-        Returns: number;
-      };
-      get_user_posting_count_by_mission: {
-        Args: {
-          p_season_id?: string;
-          target_mission_id: string;
-          target_user_id: string;
-        };
-        Returns: number;
       };
       get_user_prefecture_contribution: {
         Args: { p_season_id?: string; p_user_id: string };

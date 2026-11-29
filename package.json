@@ -1,7 +1,7 @@
 {
-  "name": "regional-poster-map",
+  "name": "campaign-map",
   "version": "0.1.0",
-  "description": "地域対応ポスター掲示板マップ",
+  "description": "ポスター掲示板マップ・ポスティングマップ",
   "license": "AGPL-3.0",
   "private": true,
   "packageManager": "pnpm@9.15.4",

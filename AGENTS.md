@@ -1,15 +1,17 @@
-# Regional Poster Map 開発ルール
+# Campaign Map 開発ルール
 
 ## プロジェクト概要
 
-このリポジトリは、ポスター掲示板の位置データを地図で閲覧・更新する独立したWebアプリケーションです。
-元プロジェクトから派生していますが、組織固有の機能、名称、画像、外部リンクは含めません。
+このリポジトリは、「ポスター掲示板マップ」と「ポスティングマップ」をまとめた独立したWebアプリケーションです。
+アプリ名・既定のサイト名・紹介文には「選挙」という語を使いません。
+元プロジェクトから派生していますが、組織固有の機能、名称、画像、外部リンク、ミッション/XPの仕組みは含めません。
 
 ## ライセンスと帰属
 
 - このプロジェクトは GNU Affero General Public License v3.0（AGPL-3.0）で配布します。
-- 元ソースコードは https://github.com/bakumon1107/action-board にあります。
-- 派生元の上流リポジトリは https://github.com/team-mirai/action-board です。
+- このリポジトリ: https://github.com/bakumon1107/campaign-map
+- 派生元の上流リポジトリは https://github.com/team-mirai-volunteer/action-board です（フォーク https://github.com/bakumon1107/action-board 経由）。詳細は `NOTICE.md`。
+- フッターの帰属表示とソースコードへのリンク（`src/components/footer/copyright-section.tsx`）を削除しないでください。
 - `LICENSE` を削除・置換しないでください。
 - 公開した派生版は、利用者が対応するソースコードを入手できる手段を提供してください。
 - このフォークは新しいコントリビューターライセンス契約を要求しません。

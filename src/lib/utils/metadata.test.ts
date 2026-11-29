@@ -22,11 +22,11 @@ describe("defaultUrl", () => {
 
 describe("config", () => {
   test("環境変数未設定時はデフォルトのサイト名になる", () => {
-    expect(config.title).toBe("ポスター掲示板マップ");
+    expect(config.title).toBe("ポスター・ポスティングマップ");
   });
 
   test("環境変数未設定時はデフォルトの説明になる", () => {
-    expect(config.description).toContain("ポスター掲示板");
+    expect(config.description).toContain("ポスティング");
   });
 
   test("デフォルト画像パスが設定されている", () => {

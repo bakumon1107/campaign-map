@@ -25,13 +25,18 @@ export async function signInAction(
     return { error: "メールアドレスまたはパスワードが正しくありません" };
   }
 
-  const redirectUrl =
-    returnUrl && returnUrl.startsWith("/") ? returnUrl : "/map/poster";
+  // "//example.com" や "/\example.com" は外部サイトへのリダイレクトになるため拒否する
+  const isSafeReturnUrl =
+    !!returnUrl &&
+    returnUrl.startsWith("/") &&
+    !returnUrl.startsWith("//") &&
+    !returnUrl.startsWith("/\\");
+  const redirectUrl = isSafeReturnUrl ? returnUrl : "/";
   return { success: true, redirectUrl };
 }
 
 export async function signOutAction() {
   const supabase = createClient();
   await supabase.auth.signOut();
-  redirect("/map/poster");
+  redirect("/");
 }
