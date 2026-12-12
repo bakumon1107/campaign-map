@@ -1,6 +1,11 @@
 import "server-only";
 
-import { isTargetDistrict } from "@/config/site";
+import {
+  getSiteSettings,
+  isTargetDistrict,
+} from "@/features/site-settings/services/site-settings";
+import type { BBox } from "@/features/site-settings/types";
+import { isTargetDistrictIn } from "@/features/site-settings/utils/merge-settings";
 import { createAdminClient } from "@/lib/supabase/adminClient";
 import type { Database } from "@/lib/types/supabase";
 import { POSTER_MISSION_SLUG } from "../constants/poster-mission";
@@ -80,7 +85,7 @@ export async function checkBoardMissionCompleted(
 // 最小限のデータのみ取得（マップ表示用）- 区割り対応版
 export async function getPosterBoardsMinimalByDistrict(district: string) {
   // 対象外の区割りの掲示板は返さない（ローダー経由でクライアントから任意の値が来るため）
-  if (!isTargetDistrict(district)) return [];
+  if (!(await isTargetDistrict(district))) return [];
 
   const supabase = await createAdminClient();
 
@@ -284,7 +289,7 @@ export async function getPosterBoardDetail(
   }
 
   // 対象外の区割り・アーカイブ済みの掲示板は詳細も返さない
-  if (data.archived || !isTargetDistrict(data.district)) {
+  if (data.archived || !(await isTargetDistrict(data.district))) {
     return null;
   }
 
@@ -336,7 +341,17 @@ export async function getPrefecturesWithBoards() {
 }
 
 // Get unique districts that have poster boards (区割り対応版)
+// 対象外の区割りは存在しないものとして扱う（URL直打ちでも開けない）
 export async function getDistrictsWithBoards(): Promise<string[]> {
+  const [all, settings] = await Promise.all([
+    getAllDistrictsWithBoards(),
+    getSiteSettings(),
+  ]);
+  return all.filter((d) => isTargetDistrictIn(settings, d));
+}
+
+// 対象設定にかかわらず、掲示板がある全区割り（管理画面の選択肢用）
+export async function getAllDistrictsWithBoards(): Promise<string[]> {
   const supabase = await createAdminClient();
 
   // Fetch all records with pagination to get all districts
@@ -380,8 +395,64 @@ export async function getDistrictsWithBoards(): Promise<string[]> {
   }
 
   // Get unique districts
-  // 対象外の区割りは存在しないものとして扱う（URL直打ちでも開けない）
-  return extractUniqueValues(allDistricts.filter(isTargetDistrict), (d) => d);
+  return extractUniqueValues(allDistricts, (d) => d);
+}
+
+/**
+ * 対象区割りのポスター掲示板が収まる範囲 [minLng, minLat, maxLng, maxLat]。
+ * ポスティングマップの初期表示に使う。地図の範囲（地域）が設定されていれば、その範囲の中の掲示板だけを数える。
+ * 掲示板がなければ null。
+ */
+export async function getTargetPosterBoardsBBox(): Promise<BBox | null> {
+  const [settings, supabase] = await Promise.all([
+    getSiteSettings(),
+    createAdminClient(),
+  ]);
+
+  const query = () => {
+    let q = supabase
+      .from("poster_boards")
+      .select("lat, long")
+      .eq("archived", false)
+      .not("lat", "is", null)
+      .not("long", "is", null);
+    if (settings.targetDistricts.length > 0) {
+      q = q.in("district", settings.targetDistricts);
+    }
+    if (settings.region) {
+      const [west, south, east, north] = settings.region.bbox;
+      q = q
+        .gte("lat", south)
+        .lte("lat", north)
+        .gte("long", west)
+        .lte("long", east);
+    }
+    return q;
+  };
+
+  // 端の 1 件ずつを取る（全件を読まずに済む）
+  const edge = (column: "lat" | "long", ascending: boolean) =>
+    query().order(column, { ascending }).limit(1).maybeSingle();
+  const results = await Promise.all([
+    edge("long", true),
+    edge("lat", true),
+    edge("long", false),
+    edge("lat", false),
+  ]);
+
+  const error = results.find((r) => r.error)?.error;
+  if (error) {
+    console.error("Error fetching poster boards bbox:", error);
+    return null;
+  }
+  const [west, south, east, north] = results.map((r) => r.data);
+  if (!west || !south || !east || !north) return null;
+  return [
+    Number(west.long),
+    Number(south.lat),
+    Number(east.long),
+    Number(north.lat),
+  ];
 }
 
 // 統計情報を取得（RPC関数を使用して最適化）
@@ -492,8 +563,9 @@ export async function getPosterBoardSummaryByDistrict(): Promise<
 
   // データを整形
   // 対象外の区割り（他の選挙区など）は一覧に出さない
+  const settings = await getSiteSettings();
   return buildSummaryFromIndividualRows(
-    rows.filter((row) => isTargetDistrict(row.district)),
+    rows.filter((row) => isTargetDistrictIn(settings, row.district)),
     (row) => row.district,
   );
 }
@@ -503,7 +575,7 @@ export async function getPosterBoardStatsByDistrict(district: string): Promise<{
   totalCount: number;
   statusCounts: Record<BoardStatus, number>;
 }> {
-  if (!isTargetDistrict(district)) {
+  if (!(await isTargetDistrict(district))) {
     return { totalCount: 0, statusCounts: createEmptyStatusCounts() };
   }
 

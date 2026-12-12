@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { siteConfig } from "@/config/site";
+import { getTargetPosterBoardsBBox } from "@/features/map-poster/services/poster-boards";
 import PostingPageClient from "@/features/map-posting/components/posting-page";
 import { getEventBySlug } from "@/features/map-posting/loaders/posting-events-loaders";
 import { getHouseholdsDataUrls } from "@/features/map-posting/services/households";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { createClient } from "@/lib/supabase/client";
 import { isAdmin, isPostingAdmin } from "@/lib/utils/admin";
 
@@ -23,8 +24,9 @@ export async function generateMetadata({
     return { title: "イベントが見つかりません" };
   }
 
+  const settings = await getSiteSettings();
   return {
-    title: `${event.title} - ポスティングマップ | ${siteConfig.name}`,
+    title: `${event.title} - ポスティングマップ | ${settings.name}`,
     description: event.description || `${event.title}のポスティングマップ`,
   };
 }
@@ -43,11 +45,19 @@ export default async function PostingEventPage({
     );
   }
 
-  const event = await getEventBySlug(slug);
+  const [event, settings] = await Promise.all([
+    getEventBySlug(slug),
+    getSiteSettings(),
+  ]);
 
   if (!event) {
     return notFound();
   }
+
+  // 開いたときの表示範囲: ポスター掲示板マップを使っていれば、対象区割りの掲示板が収まる範囲
+  const initialBBox = settings.features.includes("poster")
+    ? await getTargetPosterBoardsBBox()
+    : null;
 
   return (
     <PostingPageClient
@@ -56,6 +66,8 @@ export default async function PostingEventPage({
       eventTitle={event.title}
       isAdmin={isAdmin(user) || isPostingAdmin(user)}
       isEventActive={event.is_active}
+      region={settings.region}
+      initialBBox={initialBBox}
       householdsDataUrls={getHouseholdsDataUrls()}
     />
   );

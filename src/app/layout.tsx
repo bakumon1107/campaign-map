@@ -1,5 +1,6 @@
-import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/common/navbar";
+import { getCompletedColor } from "@/config/status-colors";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { generateRootMetadata, notoSansJP } from "@/lib/utils/metadata";
 import Footer from "./footer";
 import "./globals.css";
@@ -10,8 +11,14 @@ import { Toaster } from "@/components/ui/sonner";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 
-//metadata.tsxでmetadataを管理
-export const generateMetadata = generateRootMetadata;
+// metadata.ts でメタデータを組み立てる（サイト名・説明は管理画面の設定を優先）
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+  return generateRootMetadata({
+    title: settings.name,
+    description: settings.description,
+  });
+}
 
 // Next.js 15でのviewport設定
 export const viewport = {
@@ -21,13 +28,26 @@ export const viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // 「完了」の色を CSS 変数としてページ全体に設定する（マーカー・バッジ・ポリゴンが参照）
+  const settings = await getSiteSettings();
+  const doneColor = getCompletedColor(settings.completedColor);
+  const statusColorVars = {
+    "--status-done": doneColor.color,
+    "--status-done-fill": doneColor.fill,
+  } as React.CSSProperties;
+
   return (
-    <html lang="ja" className={notoSansJP.variable} suppressHydrationWarning>
+    <html
+      lang="ja"
+      className={notoSansJP.variable}
+      style={statusColorVars}
+      suppressHydrationWarning
+    >
       <body className="bg-background text-foreground">
         {GTM_ID && (
           <>
@@ -68,17 +88,11 @@ export default function RootLayout({
             </Script>
           </>
         )}
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <Navbar />
-          <main className="flex flex-col items-center mt-8">{children}</main>
-          <Footer />
-          <Toaster />
-        </ThemeProvider>
+        {/* ダークモードは提供していないため、テーマ切替（next-themes）は使わない */}
+        <Navbar />
+        <main className="flex flex-col items-center mt-8">{children}</main>
+        <Footer />
+        <Toaster />
       </body>
     </html>
   );

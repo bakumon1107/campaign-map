@@ -4,8 +4,11 @@ import type { Layer, Map as LeafletMap, Marker } from "leaflet";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { resolveCssColor } from "@/config/status-colors";
+import { isPointInBBox } from "@/features/site-settings/utils/region-geometry";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import { useCurrentLocation } from "@/lib/hooks/use-current-location";
+import { applyRegionToMap, fitToBBox } from "@/lib/map/region-layer";
 import type { Json } from "@/lib/types/supabase";
 import { logger } from "@/lib/utils/logger";
 import {
@@ -57,9 +60,34 @@ export default function PostingPageClient({
   eventTitle,
   isAdmin,
   isEventActive,
+  region = null,
+  initialBBox = null,
   householdsDataUrls = null,
 }: PostingPageClientProps) {
   const [mapInstance, setMapInstance] = useState<LeafletMap | null>(null);
+
+  // 開いたときは、ポスター掲示板（対象区割り）のある範囲を表示する（なければ対象地域の全体）。
+  // 対象地域があれば、地図をその周辺に限定する
+  useEffect(() => {
+    if (!mapInstance || (!region && !initialBBox)) return;
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+    import("leaflet").then(({ default: L }) => {
+      if (cancelled) return;
+      if (region) {
+        cleanup = applyRegionToMap(L, mapInstance, region, {
+          fit: true,
+          fitBBox: initialBBox,
+        });
+      } else if (initialBBox) {
+        fitToBBox(L, mapInstance, initialBBox);
+      }
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [mapInstance, region, initialBBox]);
   const [showText, _setShowText] = useState(true);
   const textLayersRef = useRef<Set<Layer>>(new Set());
   const showTextRef = useRef(showText);
@@ -91,8 +119,12 @@ export default function PostingPageClient({
   // Ref to track isClusterMode for use in event handlers
   const isClusterModeRef = useRef(isClusterMode);
   // Current location hook
+  // 現在地が対象地域の外なら、開いたときに現在地へは飛ばない（地域の表示を優先する）
   const { currentPos, handleLocate } = useCurrentLocation(mapInstance, {
     flyToOnFirstLocation: true,
+    canFlyTo: region
+      ? ([lat, lng]) => isPointInBBox(lat, lng, region.bbox)
+      : undefined,
   });
   // Total posting count
   const [totalPostingCount, setTotalPostingCount] = useState<number>();
@@ -520,9 +552,10 @@ export default function PostingPageClient({
               layer = L.geoJSON(
                 shape.coordinates as unknown as GeoJSON.Polygon,
                 {
+                  // Leaflet のポリゴンは CSS 変数を解釈できないため実際の色に変換する
                   style: {
-                    color: statusConfig.color,
-                    fillColor: statusConfig.fillColor,
+                    color: resolveCssColor(statusConfig.color),
+                    fillColor: resolveCssColor(statusConfig.fillColor),
                     fillOpacity: statusConfig.fillOpacity,
                   },
                 },
@@ -1010,7 +1043,8 @@ export default function PostingPageClient({
 
         /* Posting count label styles */
         .posting-count-label {
-          background: rgba(16, 185, 129, 0.95);
+          /* 配布枚数ラベルは「配布完了」の色（管理画面で選択）に合わせる */
+          background: var(--status-done);
           color: white;
           font-size: 12px;
           font-weight: bold;

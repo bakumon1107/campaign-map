@@ -1,4 +1,5 @@
 import type { Layer } from "leaflet";
+import { resolveCssColor } from "@/config/status-colors";
 import {
   type PostingShapeStatus,
   postingStatusConfig,
@@ -51,9 +52,10 @@ export function applyStatusStyle(
   status: PostingShapeStatus = "planned",
 ): void {
   const config = postingStatusConfig[status];
+  // Leaflet のポリゴン（SVG属性）は CSS 変数を解釈できないため実際の色に変換する
   const style = {
-    color: config.color,
-    fillColor: config.fillColor,
+    color: resolveCssColor(config.color),
+    fillColor: resolveCssColor(config.fillColor),
     fillOpacity: config.fillOpacity,
   };
 

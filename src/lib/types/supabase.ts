@@ -1013,6 +1013,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      site_settings: {
+        Row: {
+          completed_color: string | null;
+          features: string[] | null;
+          id: boolean;
+          region_bbox: Json | null;
+          region_geojson: Json | null;
+          region_name: string | null;
+          site_description: string | null;
+          site_name: string | null;
+          subtitle: string | null;
+          target_districts: string[] | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          completed_color?: string | null;
+          features?: string[] | null;
+          id?: boolean;
+          region_bbox?: Json | null;
+          region_geojson?: Json | null;
+          region_name?: string | null;
+          site_description?: string | null;
+          site_name?: string | null;
+          subtitle?: string | null;
+          target_districts?: string[] | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          completed_color?: string | null;
+          features?: string[] | null;
+          id?: boolean;
+          region_bbox?: Json | null;
+          region_geojson?: Json | null;
+          region_name?: string | null;
+          site_description?: string | null;
+          site_name?: string | null;
+          subtitle?: string | null;
+          target_districts?: string[] | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       staging_poster_boards: {
         Row: {
           address: string | null;

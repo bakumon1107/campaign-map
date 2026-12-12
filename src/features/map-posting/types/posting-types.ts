@@ -1,4 +1,5 @@
 import type { Layer, Marker } from "leaflet";
+import type { BBox, SiteRegion } from "@/features/site-settings/types";
 import type { Json } from "@/lib/types/supabase";
 import type { PostingShapeStatus } from "../config/status-config";
 
@@ -75,6 +76,10 @@ export interface PostingPageClientProps {
   eventTitle: string;
   isAdmin: boolean;
   isEventActive: boolean;
+  /** 管理画面で設定した対象地域（あれば地図をその周辺に限定する） */
+  region?: SiteRegion | null;
+  /** ポスター掲示板（対象区割り）が収まる範囲。あれば開いたときにこの範囲を表示する */
+  initialBBox?: BBox | null;
   /** 世帯密度レイヤーのデータURL。null ならレイヤーを出さない */
   householdsDataUrls?: HouseholdsDataUrls | null;
 }

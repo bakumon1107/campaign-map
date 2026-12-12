@@ -1,3 +1,4 @@
+import { DONE_COLOR_VAR, DONE_FILL_VAR } from "@/config/status-colors";
 import type { Database } from "@/lib/types/supabase";
 
 export type PostingShapeStatus =
@@ -13,10 +14,11 @@ export const postingStatusConfig: Record<
     fillColor: "#93C5FD", // blue-300
     fillOpacity: 0.4,
   },
+  // 管理画面で選んだ色（CSS変数）。Leaflet のポリゴンに渡すときは resolveCssColor で実際の色にする
   completed: {
     label: "配布完了",
-    color: "#10B981", // green-500
-    fillColor: "#6EE7B7", // green-300
+    color: DONE_COLOR_VAR,
+    fillColor: DONE_FILL_VAR,
     fillOpacity: 0.4,
   },
   unavailable: {
@@ -35,7 +37,7 @@ export const postingStatusConfig: Record<
 
 export const postingStatusBadgeColors: Record<PostingShapeStatus, string> = {
   planned: "bg-blue-500",
-  completed: "bg-green-500",
+  completed: "bg-(--status-done)",
   unavailable: "bg-red-500",
   other: "bg-purple-500",
 };
@@ -43,7 +45,7 @@ export const postingStatusBadgeColors: Record<PostingShapeStatus, string> = {
 // クラスターアイコン用のステータス色
 export const postingStatusColors: Record<PostingShapeStatus, string> = {
   planned: "#3B82F6", // blue
-  completed: "#10B981", // green
+  completed: DONE_COLOR_VAR, // 管理画面で選んだ色（CSS変数）
   unavailable: "#EF4444", // red
   other: "#8B5CF6", // purple
 };

@@ -4,7 +4,6 @@ import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { siteConfig } from "@/config/site";
 import { statusConfig } from "../config/status-config";
 import type { BoardStatus } from "../types/poster-types";
 import { districtToPath } from "../utils/district-slug";
@@ -19,10 +18,13 @@ interface Props {
     string,
     { total: number; statuses: Record<BoardStatus, number> }
   >;
+  /** 見出しの上に出す一文（空なら非表示） */
+  subtitle?: string;
 }
 
 export default function PosterMapPageClientOptimized({
   initialSummary,
+  subtitle,
 }: Props) {
   // 区割り別の統計を使用
   const boardStats = useMemo(() => {
@@ -87,10 +89,8 @@ export default function PosterMapPageClientOptimized({
     <div className="container mx-auto max-w-7xl space-y-6 p-4">
       {/* Header */}
       <div className="space-y-2">
-        {siteConfig.electionName && (
-          <p className="text-sm text-muted-foreground">
-            {siteConfig.electionName}
-          </p>
+        {subtitle && (
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
         )}
         <h1 className="text-2xl font-bold">ポスター掲示板マップ</h1>
         <p className="text-muted-foreground">
@@ -112,7 +112,7 @@ export default function PosterMapPageClientOptimized({
               <div className="text-sm text-muted-foreground">総掲示板数</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-2xl font-bold text-(--status-done)">
                 {totalStats.completed.toLocaleString()}
               </div>
               <div className="text-sm text-muted-foreground">完了</div>
@@ -131,7 +131,7 @@ export default function PosterMapPageClientOptimized({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
               <div
-                className="h-full bg-linear-to-r from-blue-500 to-green-500 transition-all duration-300"
+                className="h-full bg-(--status-done) transition-all duration-300"
                 style={{ width: `${totalStats.percentage}%` }}
               />
             </div>
@@ -215,7 +215,7 @@ export default function PosterMapPageClientOptimized({
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
                           <div
-                            className="h-full bg-linear-to-r from-blue-500 to-green-500 transition-all duration-300"
+                            className="h-full bg-(--status-done) transition-all duration-300"
                             style={{ width: `${completionRate}%` }}
                           />
                         </div>

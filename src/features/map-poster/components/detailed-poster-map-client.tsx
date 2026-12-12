@@ -30,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { siteConfig } from "@/config/site";
+import type { SiteRegion } from "@/features/site-settings/types";
 import { statusConfig } from "../config/status-config";
 import {
   JP_TO_EN_PREFECTURE,
@@ -87,6 +87,10 @@ interface DetailedPosterMapClientProps {
   archiveTermName?: string;
   /** trueなら掲示板読み込み後に全掲示板が収まる範囲へ自動ズームする */
   fitToBoards?: boolean;
+  /** 見出しの上・報告画面に出す一文（空なら非表示） */
+  subtitle?: string;
+  /** 管理画面で設定した対象地域 */
+  region?: SiteRegion | null;
 }
 
 // ログイン画面へ遷移する前に選んでいた掲示板を、戻ってきた後に開き直すためのキー
@@ -107,6 +111,8 @@ export default function DetailedPosterMapClient({
   archiveElectionTerm,
   archiveTermName,
   fitToBoards = false,
+  subtitle = "",
+  region = null,
 }: DetailedPosterMapClientProps) {
   const [boards, setBoards] = useState<PosterBoard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -377,10 +383,8 @@ export default function DetailedPosterMapClient({
         </Link>
         <div className="flex items-center gap-2 flex-1">
           <div>
-            {siteConfig.electionName && (
-              <p className="text-xs text-muted-foreground">
-                {siteConfig.electionName}
-              </p>
+            {subtitle && (
+              <p className="text-xs text-muted-foreground">{subtitle}</p>
             )}
             <h1 className="text-lg font-bold">
               {prefectureName}のポスター掲示板
@@ -420,6 +424,7 @@ export default function DetailedPosterMapClient({
           userEditedBoardIds={userEditedBoardIdsSet}
           defaultZoom={defaultZoom}
           fitToBoards={fitToBoards}
+          region={region}
         />
       </div>
 
@@ -438,7 +443,7 @@ export default function DetailedPosterMapClient({
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold text-green-600">
+              <span className="text-2xl font-bold text-(--status-done)">
                 {completedCount}
               </span>
               <span className="text-xs text-muted-foreground">完了</span>
@@ -551,13 +556,9 @@ export default function DetailedPosterMapClient({
           </DialogHeader>
           {selectedBoard && (
             <div className="space-y-2 text-sm">
-              {/* 他の選挙区の掲示板と取り違えないよう、選挙名と区割りを明示する */}
+              {/* 他の区割りの掲示板と取り違えないよう、サブタイトルと区割りを明示する */}
               <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
-                {siteConfig.electionName && (
-                  <span className="font-semibold">
-                    {siteConfig.electionName}{" "}
-                  </span>
-                )}
+                {subtitle && <span className="font-semibold">{subtitle} </span>}
                 「{selectedBoard.district ?? prefectureName}」の掲示場です
               </div>
               <div className="flex items-start justify-between gap-2">

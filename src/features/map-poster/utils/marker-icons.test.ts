@@ -54,7 +54,8 @@ describe("createPieSegments", () => {
     const result = createPieSegments(counts, 10, 40);
 
     expect(result).toContain("<circle");
-    expect(result).toContain(`fill="${statusColors.done}"`);
+    // CSS変数（完了の色）を使えるよう style で指定している
+    expect(result).toContain(`style="fill: ${statusColors.done}"`);
     // Should be a filled circle, not a stroke-based segment
     expect(result).not.toContain("stroke-dasharray");
   });
@@ -63,9 +64,9 @@ describe("createPieSegments", () => {
     const counts = makeStatusCounts({ done: 5, reserved: 3, not_yet: 2 });
     const result = createPieSegments(counts, 10, 40);
 
-    expect(result).toContain(`stroke="${statusColors.done}"`);
-    expect(result).toContain(`stroke="${statusColors.reserved}"`);
-    expect(result).toContain(`stroke="${statusColors.not_yet}"`);
+    expect(result).toContain(`style="stroke: ${statusColors.done}"`);
+    expect(result).toContain(`style="stroke: ${statusColors.reserved}"`);
+    expect(result).toContain(`style="stroke: ${statusColors.not_yet}"`);
     expect(result).toContain("stroke-dasharray");
   });
 
@@ -93,7 +94,7 @@ describe("createPieSegments", () => {
     const result = createPieSegments(counts, 10, 40);
 
     // Should not contain colors for statuses with 0 count
-    expect(result).not.toContain(`stroke="${statusColors.reserved}"`);
-    expect(result).not.toContain(`stroke="${statusColors.not_yet}"`);
+    expect(result).not.toContain(`stroke: ${statusColors.reserved}`);
+    expect(result).not.toContain(`stroke: ${statusColors.not_yet}`);
   });
 });
