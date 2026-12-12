@@ -109,24 +109,26 @@ describe("poster_boards テーブルのRLSテスト", () => {
   });
 
   describe("UPDATE操作", () => {
-    // 選挙終了後、ボードのステータス更新は止めている
-    // it("認証済みユーザーはボードのステータスを更新できる", async () => {
-    //   const { error } = await testUser.client
-    //     .from("poster_boards")
-    //     .update({ status: "done" })
-    //     .eq("id", testBoardId);
+    // ステータス更新は Server Action から service_role 経由でのみ行う。
+    // 公開キーでの直接更新を許すと、履歴を残さずに書き換えられてしまう。
+    it("認証済みユーザーも公開キーで直接ボードを更新できない", async () => {
+      const { data, error } = await testUser.client
+        .from("poster_boards")
+        .update({ status: "done" })
+        .eq("id", testBoardId)
+        .select();
 
-    //   expect(error).toBeNull();
+      expect(error).toBeNull();
+      expect(data).toEqual([]);
 
-    //   // Verify the update
-    //   const { data } = await adminClient
-    //     .from("poster_boards")
-    //     .select("status")
-    //     .eq("id", testBoardId)
-    //     .single();
+      const { data: verifyData } = await adminClient
+        .from("poster_boards")
+        .select("status")
+        .eq("id", testBoardId)
+        .single();
 
-    //   expect(data?.status).toBe("done");
-    // });
+      expect(verifyData?.status).toBe("not_yet");
+    });
 
     it("匿名ユーザーはボードを更新できない", async () => {
       const anonClient = getAnonClient();
@@ -271,8 +273,10 @@ describe("poster_board_status_history テーブルのRLSテスト", () => {
   });
 
   describe("INSERT操作", () => {
-    it("認証済みユーザーは自分の履歴レコードを作成できる", async () => {
-      const { data, error } = await testUser1.client
+    // 履歴の追記は Server Action から service_role 経由でのみ行う。
+    // 公開キーでの直接追加を許すと、偽の履歴を書き込めてしまう。
+    it("認証済みユーザーも公開キーで直接履歴を作成できない", async () => {
+      const { error } = await testUser1.client
         .from("poster_board_status_history")
         .insert({
           board_id: testBoardId,
@@ -280,21 +284,10 @@ describe("poster_board_status_history テーブルのRLSテスト", () => {
           previous_status: "reserved",
           new_status: "done",
           note: "Verified poster is present",
-        })
-        .select()
-        .single();
+        });
 
-      expect(error).toBeNull();
-      expect(data).not.toBeNull();
-      expect(data?.user_id).toBe(testUser1.user.userId);
-
-      // Cleanup
-      if (data) {
-        await adminClient
-          .from("poster_board_status_history")
-          .delete()
-          .eq("id", data.id);
-      }
+      expect(error).not.toBeNull();
+      expect(error?.code).toBe("42501"); // insufficient_privilege
     });
 
     it("他のユーザーの履歴を作成することはできない", async () => {
