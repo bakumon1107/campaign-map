@@ -154,6 +154,17 @@ export default function PostingPageClient({
     regionBBox: region?.bbox ?? null,
   });
 
+  // 合計配布枚数。「自分のエリアのみ表示」のときは自分の図形だけを数える
+  const recomputeTotalPostingCount = useCallback(() => {
+    let total = 0;
+    for (const shape of Array.from(shapesDataRef.current.values())) {
+      if (!showOnlyMineRef.current || shape.user_id === userId) {
+        total += shape.posting_count || 0;
+      }
+    }
+    setTotalPostingCount(total);
+  }, [userId]);
+
   // Keep refs in sync with state
   useEffect(() => {
     showTextRef.current = showText;
@@ -230,15 +241,14 @@ export default function PostingPageClient({
     }
 
     // Recalculate total posting count based on filter
-    let total = 0;
-    for (const shape of Array.from(shapesDataRef.current.values())) {
-      const isOwner = shape.user_id === userId;
-      if (!showOnlyMine || isOwner) {
-        total += shape.posting_count || 0;
-      }
-    }
-    setTotalPostingCount(total);
-  }, [showOnlyMine, mapInstance, userId, isClusterMode]);
+    recomputeTotalPostingCount();
+  }, [
+    showOnlyMine,
+    mapInstance,
+    userId,
+    isClusterMode,
+    recomputeTotalPostingCount,
+  ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 初期化処理のため依存配列を最小限に保つ
   useEffect(() => {
@@ -395,7 +405,21 @@ export default function PostingPageClient({
             }
           }
 
-          const saved = await saveOrUpdateLayer(e.layer);
+          let saved: Awaited<ReturnType<typeof saveOrUpdateLayer>>;
+          try {
+            saved = await saveOrUpdateLayer(e.layer);
+          } catch (error) {
+            // 保存できなかった図形を地図に残すと、保存済みに見えてしまうので消す
+            console.error("Failed to save shape:", error);
+            mapInstance.removeLayer(e.layer);
+            textLayersRef.current.delete(e.layer);
+            toast.error(
+              error instanceof Error
+                ? `保存できませんでした: ${error.message}`
+                : "保存できませんでした",
+            );
+            return;
+          }
           attachTextEvents(e.layer);
 
           // For polygon shapes, track and attach click event
@@ -486,13 +510,25 @@ export default function PostingPageClient({
             return;
           }
 
+          if (sid) {
+            try {
+              await handleDeleteShape(sid, { layer });
+            } catch (error) {
+              // Geoman は先に地図から消しているので、削除できなかったら元に戻す
+              console.error("Failed to delete shape:", error);
+              layer.addTo(mapInstance);
+              toast.error(
+                error instanceof Error
+                  ? `削除できませんでした: ${error.message}`
+                  : "削除できませんでした",
+              );
+              return;
+            }
+          }
+
           // Remove from text layers tracking if it's a text layer
           if (layer._isTextLayer) {
             textLayersRef.current.delete(layer);
-          }
-
-          if (sid) {
-            await handleDeleteShape(sid);
           }
           toast.success("図形を削除しました");
         }
@@ -500,7 +536,7 @@ export default function PostingPageClient({
 
       mapInstance.on("pm:update", async (e: GeomanEvent) => {
         if (e.layer) {
-          await saveOrUpdateLayer(e.layer);
+          await saveLayerChange(e.layer);
         }
       });
 
@@ -709,10 +745,7 @@ export default function PostingPageClient({
         );
 
         // Calculate total posting count
-        const total = savedShapes.reduce((sum, shape) => {
-          return sum + (shape.posting_count || 0);
-        }, 0);
-        setTotalPostingCount(total);
+        recomputeTotalPostingCount();
       } catch (error) {
         console.error("Failed to load existing shapes:", error);
       }
@@ -745,23 +778,25 @@ export default function PostingPageClient({
     }
   `;
 
-  // 図形削除の共通処理
+  // 図形削除の共通処理（サーバーで削除できたら、地図と集計から取り除く）
   async function handleDeleteShape(
     shapeId: string,
-    options?: { layer?: Layer; removeFromMap?: boolean },
+    options?: { layer?: Layer },
   ): Promise<void> {
     await deleteMapShape(shapeId);
 
-    // モーダルからの削除の場合はマップからレイヤーを削除
-    if (options?.removeFromMap) {
-      const layer = options.layer || polygonLayersRef.current.get(shapeId);
-      if (layer && mapInstance) {
-        mapInstance.removeLayer(layer);
-        // Also remove from polygon layer group
-        if (polygonLayerGroupRef.current) {
-          polygonLayerGroupRef.current.removeLayer(layer);
-        }
-      }
+    // 地図とレイヤーグループの両方から外す（グループに残ると、表示の切り替えで復活する）
+    const layer = options?.layer || polygonLayersRef.current.get(shapeId);
+    if (layer && mapInstance) {
+      mapInstance.removeLayer(layer);
+      polygonLayerGroupRef.current?.removeLayer(layer);
+    }
+
+    // 引いたときに出すクラスタのマーカーも外す
+    const marker = clusterMarkersRef.current.get(shapeId);
+    if (marker) {
+      markerClusterRef.current?.removeLayer(marker);
+      clusterMarkersRef.current.delete(shapeId);
     }
 
     // Remove posting count label if exists
@@ -774,6 +809,11 @@ export default function PostingPageClient({
     // Clean up tracking refs
     shapesDataRef.current.delete(shapeId);
     polygonLayersRef.current.delete(shapeId);
+    // ズームでの表示切り替えに使う一覧からも外す（残ると引いたときにマーカーが戻る）
+    shapesAreaInfoRef.current = shapesAreaInfoRef.current.filter(
+      (s) => s.id !== shapeId,
+    );
+    recomputeTotalPostingCount();
   }
 
   function attachTextEvents(layer: Layer) {
@@ -792,7 +832,7 @@ export default function PostingPageClient({
     layer.on("pm:textblur", () => {
       if (layer._textDirty) {
         layer._textDirty = false;
-        if (autoSave) saveOrUpdateLayer(layer);
+        if (autoSave) saveLayerChange(layer);
       }
     });
   }
@@ -861,9 +901,23 @@ export default function PostingPageClient({
     attachPersistenceEvents(layer);
   }
 
+  /** 形の変更を保存する。失敗したら知らせる（地図の形は保存前のままにならないので再読み込みを促す） */
+  async function saveLayerChange(layer: Layer): Promise<void> {
+    try {
+      await saveOrUpdateLayer(layer);
+    } catch (error) {
+      console.error("Failed to save shape change:", error);
+      toast.error(
+        error instanceof Error
+          ? `変更を保存できませんでした: ${error.message}（再読み込みすると保存済みの形に戻ります）`
+          : "変更を保存できませんでした。再読み込みしてください",
+      );
+    }
+  }
+
   async function onLayerChange(e: GeomanEvent): Promise<void> {
     const layer = e.layer || e.target;
-    if (layer) await saveOrUpdateLayer(layer);
+    if (layer) await saveLayerChange(layer);
   }
 
   function attachPersistenceEvents(layer: Layer): void {
@@ -970,13 +1024,9 @@ export default function PostingPageClient({
       }
 
       // Recalculate total posting count
-      let total = 0;
-      for (const shape of Array.from(shapesDataRef.current.values())) {
-        total += shape.posting_count || 0;
-      }
-      setTotalPostingCount(total);
+      recomputeTotalPostingCount();
     },
-    [mapInstance, isClusterMode],
+    [mapInstance, isClusterMode, recomputeTotalPostingCount],
   );
 
   return (
@@ -1119,7 +1169,7 @@ export default function PostingPageClient({
         isEventActive={isEventActive}
         onStatusUpdated={handleStatusUpdated}
         onDelete={async (id) => {
-          await handleDeleteShape(id, { removeFromMap: true });
+          await handleDeleteShape(id);
         }}
       />
     </>
