@@ -1,0 +1,165 @@
+pdf,page,json,check,method,note
+05-1_jounan.pdf,7,fits/05_7.json,checks/05_7.json,blocknum,
+05-1_jounan.pdf,8,fits/05_8.json,checks/05_8.json,blocknum,
+05-1_jounan.pdf,15,fits/05_15.json,checks/05_15.json,blocknum,
+05-1_jounan.pdf,20,fits/05_20.json,checks/05_20.json,blocknum,
+05-1_jounan.pdf,28,fits/05_28.json,checks/05_28.json,blocknum,
+05-1_jounan.pdf,29,fits/05_29.json,checks/05_29.json,blocknum,
+05-1_jounan.pdf,9,fits/05_9.json,checks/05_9.json,anchor,目印のあと幹線道路で仕上げ（目視で採用）
+05-1_jounan.pdf,13,fits/05_13.json,checks/05_13.json,anchor,目印のあと道路で仕上げ（目視で採用）
+05-1_jounan.pdf,24,fits/05_24.json,checks/05_24.json,anchor,縮尺が15%ずれていた
+05-1_jounan.pdf,14,fits/05_14.json,checks/05_14.json,anchor,南にずらした
+05-1_jounan.pdf,11,fits/05_11.json,checks/05_11.json,anchor,目印2点
+05-1_jounan.pdf,12,fits/05_12.json,checks/05_12.json,anchor,
+05-1_jounan.pdf,17,fits/05_17.json,checks/05_17.json,anchor,
+05-1_jounan.pdf,18,fits/05_18.json,checks/05_18.json,anchor,
+05-1_jounan.pdf,19,fits/05_19.json,checks/05_19.json,anchor,
+05-1_jounan.pdf,21,fits/05_21.json,checks/05_21.json,anchor,
+05-1_jounan.pdf,22,fits/05_22.json,checks/05_22.json,anchor,目印2点
+05-1_jounan.pdf,26,fits/05_26.json,checks/05_26.json,joint,目印4点＋街区番号8点（anchor_fit --with）
+02-1_hakata.pdf,28,fits/02_28.json,checks/02_28.json,blocknum,街区番号 37/44 点 RMS 5.6m
+02-1_hakata.pdf,34,fits/02_34.json,checks/02_34.json,blocknum,街区番号 53/76 点 RMS 7.1m
+02-1_hakata.pdf,38,fits/02_38.json,checks/02_38.json,blocknum,街区番号 20/31 点 RMS 5.8m
+02-1_hakata.pdf,39,fits/02_39.json,checks/02_39.json,anchor,identify が 30〜40m ずれ（縮尺 0.685→0.715）
+02-1_hakata.pdf,40,fits/02_40.json,checks/02_40.json,blocknum,街区番号 13/28 点 RMS 4.9m
+03-1_chuou.pdf,29,fits/03_29.json,checks/03_29.json,anchor,プール2点。identify の縮尺が 13% 小さかった
+03-1_chuou.pdf,30,fits/03_30.json,checks/03_30.json,anchor,プール3点（残差 1m）。identify の縮尺が 9% 小さかった
+03-1_chuou.pdf,33,fits/03_33.json,checks/03_33.json,anchor,印刷された中心座標（十字）＋転回円＋国道202号の交差点（--fit-q で q=1.061、残差 3m 以内）。pairs は地理院画素の2点、十字は checks のみ
+03-1_chuou.pdf,31,fits/03_31.json,checks/03_31.json,anchor,プール2点＋交差点（--fit-q、残差 4m 以内）。identify の縮尺が 26% 小さかった
+03-1_chuou.pdf,19,fits/03_19.json,checks/03_19.json,anchor,プール＋〒＋水路の橋（--fit-q、残差 5m 以内）。identify から 60〜90m 移動
+03-1_chuou.pdf,15,fits/03_15.json,checks/03_15.json,anchor,博多漁港の突堤の角2点＋天神北ランプの端＋舞鶴小・中（残差 1〜9m）。舞鶴の掲示場付近は 5〜10m で一致、北端の都市高速は 20m 前後ずれる。identify は縮尺 0.51（正 1.16）で 300〜800m ずれていた
+03-1_chuou.pdf,17,fits/03_17.json,checks/03_17.json,anchor,平和台陸上競技場の中心＋池の2点（大濠池の岸・日本庭園の池・道路が一致、堀で 10m 程度）。identify は縮尺 0.30（正 0.78）で大きくずれていた
+03-1_chuou.pdf,26,fits/03_26.json,checks/03_26.json,anchor,目印3点＋03_33 と共通のバス停記号2点（03_33 の変換で位置を決定）。残差 3〜15m（西側の川で 10m 前後ずれ）。identify の縮尺が 18% 小さかった
+07-1_nishi.pdf,36,fits/07_36.json,checks/07_36.json,anchor,川を渡る道路2点＋池（残差 3m 以内）。identify から一様に 32m 移動
+07-1_nishi.pdf,65,fits/07_65.json,checks/07_65.json,anchor,小池＋〒＋湯溜池（--fit-q、残差 6〜12m）。identify から 16〜29m 移動
+07-1_nishi.pdf,75,fits/07_75.json,checks/07_75.json,anchor,高山池＋北東の小池＋〒（--fit-q、残差 4〜9m。県道・海岸沿いの道路・集落の路地が一致）。identify から 9〜44m 移動
+07-1_nishi.pdf,50,fits/07_50.json,checks/07_50.json,anchor,上山門の水路の両端と曲がり角（残差 3m 以内。東側の街区の道路まで一致）。identify は3点・残差 31m で、29〜46m 移動
+07-1_nishi.pdf,52,fits/07_52.json,checks/07_52.json,anchor,川の曲がり角＋鯰川と筑肥線の交差＋〒（残差 2〜6m。鉄道・川・街路が一致）。identify から 37〜69m 移動
+07-1_nishi.pdf,21,fits/07_21.json,checks/07_21.json,anchor,都市高速・室見川の橋・筑肥線と道路の交差4点（残差 3〜11m。自動車学校のコースまで一致）。identify は縮尺 0.37（正 0.89）で 0.6〜1.3km ずれていた
+07-1_nishi.pdf,30,fits/07_30.json,checks/07_30.json,anchor,県道と国道202号の交差＋斜めの道路の合流＋〒（--fit-q、残差 8〜16m は目印の読み取り誤差。都市高速・県道・国道と内側の街路はページ全体で 5m 程度で一致）。identify から 16〜54m 移動
+07-1_nishi.pdf,73,fits/07_73.json,checks/07_73.json,anchor,池4点の重心（残差 2m 以内、縦横比 0.80 のページ）。identify の縮尺が 32% 大きく、32〜148m 移動
+07-1_nishi.pdf,46,fits/07_46.json,checks/07_46.json,anchor,県道の交差・曲がり角3点＋竜谷川の合流＋小池（残差 2〜11m。県道・室見川・竜谷川がページ全体で一致）。identify から 8〜52m 移動
+07-1_nishi.pdf,64,fits/07_64.json,checks/07_64.json,anchor,〒＋交差点の2点（鉄道・高速道路・川がページ全体で一致）。identify から 17〜35m 移動
+04-1_minami.pdf,7,fits/04_7.json,checks/04_7.json,blocknum,街区番号 19/35 点 RMS 4.6m
+04-1_minami.pdf,8,fits/04_8.json,checks/04_8.json,blocknum,街区番号 18/31 点 RMS 5.7m
+04-1_minami.pdf,10,fits/04_10.json,checks/04_10.json,blocknum,街区番号 38/51 点 RMS 6.2m
+04-1_minami.pdf,12,fits/04_12.json,checks/04_12.json,blocknum,街区番号 27/42 点 RMS 4.6m
+04-1_minami.pdf,15,fits/04_15.json,checks/04_15.json,blocknum,街区番号 24/32 点 RMS 4.6m
+04-1_minami.pdf,22,fits/04_22.json,checks/04_22.json,blocknum,街区番号 17/25 点 RMS 7.9m
+04-1_minami.pdf,24,fits/04_24.json,checks/04_24.json,blocknum,街区番号 32/55 点 RMS 7.8m
+04-1_minami.pdf,27,fits/04_27.json,checks/04_27.json,blocknum,街区番号 29/37 点 RMS 7.1m
+04-1_minami.pdf,29,fits/04_29.json,checks/04_29.json,blocknum,街区番号 25/33 点 RMS 4.1m
+04-1_minami.pdf,30,fits/04_30.json,checks/04_30.json,blocknum,街区番号 25/38 点 RMS 4.4m
+04-1_minami.pdf,37,fits/04_37.json,checks/04_37.json,blocknum,街区番号 9/16 点 RMS 8.7m
+04-1_minami.pdf,39,fits/04_39.json,checks/04_39.json,blocknum,街区番号 77/95 点 RMS 6.5m
+04-1_minami.pdf,41,fits/04_41.json,checks/04_41.json,blocknum,街区番号 44/54 点 RMS 6.6m
+06-1_sawara.pdf,21,fits/06_21.json,checks/06_21.json,blocknum,街区番号 20/30 点 RMS 4.9m
+06-1_sawara.pdf,23,fits/06_23.json,checks/06_23.json,blocknum,街区番号 22/34 点 RMS 7.4m
+06-1_sawara.pdf,36,fits/06_36.json,checks/06_36.json,blocknum,街区番号 27/39 点 RMS 4.6m
+06-1_sawara.pdf,43,fits/06_43.json,checks/06_43.json,blocknum,街区番号 37/67 点 RMS 9.4m
+07-1_nishi.pdf,12,fits/07_12.json,checks/07_12.json,blocknum,街区番号 15/28 点 RMS 8.2m
+07-1_nishi.pdf,13,fits/07_13.json,checks/07_13.json,blocknum,街区番号 37/65 点 RMS 7.9m
+07-1_nishi.pdf,19,fits/07_19.json,checks/07_19.json,blocknum,街区番号 28/40 点 RMS 6.7m
+07-1_nishi.pdf,20,fits/07_20.json,checks/07_20.json,blocknum,街区番号 12/26 点 RMS 6.1m
+07-1_nishi.pdf,25,fits/07_25.json,checks/07_25.json,blocknum,街区番号 29/43 点 RMS 5.7m
+07-1_nishi.pdf,34,fits/07_34.json,checks/07_34.json,blocknum,街区番号 25/43 点 RMS 7.7m
+07-1_nishi.pdf,40,fits/07_40.json,checks/07_40.json,blocknum,街区番号 49/64 点 RMS 6.0m
+07-1_nishi.pdf,43,fits/07_43.json,checks/07_43.json,blocknum,街区番号 15/18 点 RMS 7.0m
+07-1_nishi.pdf,55,fits/07_55.json,checks/07_55.json,blocknum,街区番号 27/34 点 RMS 6.5m
+07-1_nishi.pdf,62,fits/07_62.json,checks/07_62.json,blocknum,街区番号 9/13 点 RMS 7.6m
+01-1_higashi.pdf,54,fits/01_54.json,checks/01_54.json,anchor,円形の建物と池の2点（道路・海岸線の重なりで確認）。identify の縮尺が 6% 大きかった
+01-1_higashi.pdf,56,fits/01_56.json,checks/01_56.json,anchor,01_54 と同じ2地点（道路の格子の重なりで確認）。identify の縮尺が 15% 大きかった
+01-1_higashi.pdf,41,fits/01_41.json,checks/01_41.json,anchor,プール＋国道3号の交差点（鉄道・道路の重なりで確認）。identify から約 45m 移動
+01-1_higashi.pdf,44,fits/01_44.json,checks/01_44.json,anchor,地理院の〒・卍記号の2点（残差 8m）。幹線道路・鉄道・処理場内の道路は一致、西側の旧集落の路地は 10〜20m ずれ
+01-1_higashi.pdf,29,fits/01_29.json,checks/01_29.json,anchor,博多高東の池＋多々良中のプール＋都市高速と県道の交差（--fit-q で縦横比 0.60、残差 10〜12m。都市高速と舞松原の街路が一致）。identify から 40〜107m 移動
+01-1_higashi.pdf,62,fits/01_62.json,checks/01_62.json,anchor,湯ノ浦池の2点（ページ全体の道路が一致）。印刷された中心の緯度と 2m 以内
+01-1_higashi.pdf,12,fits/01_12.json,checks/01_12.json,anchor,県道の分岐・折れ点 3 点（--fit-q、残差 3〜7m。国道3号・街路・九大の構内道路が一致）。福岡中のプールは道路と 15m 以上食い違うので使わない。identify では変換を求められなかったページ
+01-1_higashi.pdf,51,fits/01_51.json,checks/01_51.json,anchor,鳥居・卍・郵便局の記号と漁港の突堤・防波堤の先端（地理院 z16、--fit-q、縦横比 1.03。残差 9〜22m。北へ延びる県道・漁港の岸壁・防波堤・集落の街路がおおむね一致）。identify では変換を求められなかったページ（読めなかった点 4 つは manual_obs.json）
+01-1_higashi.pdf,59,fits/01_59.json,checks/01_59.json,anchor,坪ノ木池・九州道と県道の交差・九州道が久原川を渡る所・弥勒禅寺の卍（地理院 z16、--q0 0.56 --fit-q、縦横比 0.524 で横に引き伸ばされた地図。残差 9〜30m。九州道・猪野川・久原川・県道・鉄道が一致）。identify では変換を求められなかったページ（読めなかった点 5 つは manual_obs.json）
+03-1_chuou.pdf,13,fits/03_13.json,checks/03_13.json,anchor,福岡市役所と中央区役所の記号の2点（縦横比 1.0 に固定、残差 11m）。明治通り・渡辺通・国体道路・昭和通りと天神の街路が一致（西側が 10m ほど北へずれる）。identify では変換を求められなかったページ（読めなかった点 5 つは manual_obs.json）
+04-1_minami.pdf,26,fits/04_26.json,,visual,読めた点 3 つと掲示場の元の座標から作った変換（縦横比は点の形から 1.095）。重ね画像で県道の屈曲・川・街路が 10〜15m で一致することを確認。identify では変換を求められなかったページ
+05-1_jounan.pdf,16,fits/05_16.json,checks/05_16.json,anchor,友丘1号公園の池・郵便局・鳥居・卍の4点（--q0 1.06 --fit-q、縦横比 1.081。残差 12〜26m）。県道・樋井川・池の周回路・街路が一致。identify では変換を求められなかったページ
+05-1_jounan.pdf,25,fits/05_25.json,checks/05_25.json,anchor,七隈四ツ角・福大構内の池・福大前郵便局の3点（縦横比 1.0、残差 3〜14m）。地下鉄の上の道路・福大通りの曲線・街路が一致。identify では変換を求められなかったページ
+06-1_sawara.pdf,47,fits/06_47.json,,boards,06_46 で位置決めした掲示場 35-4・35-7 の2点（縦横比は点の形から 0.947、残差 5m）。国道263号・県道・室見川・椎原川が一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,37,fits/07_37.json,,boards,他ページで位置決めした掲示場 18-1・18-2・18-3 の3点（--fit-q で縦横比 0.932、残差 1m 未満）。国道202号・川・団地の道が一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,49,fits/07_49.json,,boards,他ページで位置決めした掲示場 25-2・25-3 の2点（縦横比は点の形から 1.0）。十郎川・団地の道が一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,53,fits/07_53.json,,boards,他ページで位置決めした掲示場 27-4・27-6 の2点（縦横比は点の形から 0.786）。海岸線・JR筑肥線・駅前の道が一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,28,fits/07_28.json,,visual,他ページで位置決めした掲示場 12-5 を固定し、縮尺は点と記号の位置から求めた仮の値（0.546）、縦横比は点の形から 1.083。都市高速・国道・東西の幹線が重ね合わせで一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,33,fits/07_33.json,,visual,他ページで位置決めした掲示場 16-8 を固定し、縮尺は仮の値（0.555）、縦横比は点の形から 0.964。国道202号・都市高速が重ね合わせで一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,35,fits/07_35.json,,visual,他ページで位置決めした掲示場 17-6 を固定し、縮尺は仮の値（0.405）、縦横比は点の形から 1.16。生の松原の池が重ね合わせで一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,47,fits/07_47.json,checks/07_47.json,anchor,県道の三差路・分岐の2点と、他ページで位置決めした掲示場 23-6（--fit-q で縦横比 1.04、残差 2〜6m）。県道は全長で一致するが、川は地理院と描き方が違い約50mずれる。identify では変換を求められなかったページ
+07-1_nishi.pdf,56,fits/07_56.json,checks/07_56.json,anchor,県道が七寺川を渡る八丁橋・七寺川が東へ曲がる所の2点（縦横比は点の形から 0.955、残差 11m）。都市高速・県道・七寺川が重ね合わせで一致。掲示場 28-1 の既存座標は出どころが弱い（orphan）ので固定点に使わない。identify では変換を求められなかったページ
+07-1_nishi.pdf,77,fits/07_77.json,checks/07_77.json,anchor,県道と海岸沿いの道の合流点・福寿寺の卍と、他ページで位置決めした掲示場 37-4・37-1（縦横比 0.773、残差 2〜15m）。県道・海岸沿いの道が一致。ページ上の 37-1 は OCR が 37-7 と誤読していたので manual_obs で訂正。identify では変換を求められなかったページ
+07-1_nishi.pdf,80,fits/07_80.json,checks/07_80.json,anchor,国道202号の屈曲点・江の口川を渡る所・筑肥線との交差の3点（--fit-q で縦横比 0.880、残差 2〜8m）。国道・筑肥線・海岸線が一致。identify では変換を求められなかったページ
+06-1_sawara.pdf,50,fits/06_50.json,checks/06_50.json,anchor,脇山の橋・北西の田の十字路と三差路・椎原川の屈曲・県道が椎原川を渡る所（湯ノ野の北）・西からの道の合流点・36-6脇の交差点の7点（縦横比 1.26 で縦に引き伸ばされた地図、残差 2〜12m）。県道と椎原川が全長で一致。最初は県道の渡河点を北の別の橋と取り違えていた。identify では変換を求められなかったページ
+06-1_sawara.pdf,51,fits/06_51.json,checks/06_51.json,pools,池 5 か所の自動合わせ（pools.py --ponds、RMS 1.8m、縦横比 1.0 は点の形と同じ）。国道263号・小笠木川・峠川が重ね合わせで一致。板屋（36-9）は別縮尺の挿入図なので insets.csv で別に合わせる。identify では変換を求められなかったページ
+06-1_sawara.pdf,53,fits/06_53.json,,visual,国道263号沿いの 4 点（東西の道との交差・八丁川脇・南の交差・大きなカーブの南端。縦横比 0.929、残差 14〜21m で点がほぼ一直線のため検証点にはしない）。重ね合わせで国道・室見川・長尾川・37-6 脇の道の合流が 10〜20m で一致。精度は 20m 程度。元データは 37-6・37-7・37-9 が同じ座標だった。identify では変換を求められなかったページ
+06-1_sawara.pdf,54,fits/06_54.json,checks/06_54.json,anchor,国道263号と県道の合流（曲渕小入口）・国道のカーブの頂点・曲渕橋の3点（縦横比は点の形から 0.875、残差 1〜9m）。国道263号が全長で、曲渕水源池の岸も一致。identify では変換を求められなかったページ
+06-1_sawara.pdf,55,fits/06_55.json,checks/06_55.json,anchor,石釜。国道263号が新飼川を渡る所・新飼川と室見川の合流・室見川の屈曲・国道の北への張り出しの4点（縦横比 0.942、残差 4〜11m）。国道263号と室見川が重ね合わせで一致。identify では変換を求められなかったページ
+06-1_sawara.pdf,56,fits/06_56.json,checks/06_56.json,anchor,石釜〜唐ノ原。この略図は北が 6.3° 傾いているので傾き r 付きで合わせた（anchor_fit --fit-rot、縦横比 1.0）。川が国道263号をくぐる所（下の畑橋）・南からの支流と室見川の合流・38-6 の西で脇道が室見川を渡る所の3点（残差 1〜4m）。国道263号と唐ノ原の集落の道が重ね合わせで一致。identify では変換を求められなかったページ
+07-1_nishi.pdf,45,fits/07_45.json,checks/07_45.json,pools,金武第一（飯盛）。23-5 の元データの座標で仮に置き、ため池・プール 5 か所を自動で合わせた（pools.py --ponds、RMS 2.8m）。県道（黄色の道）2 本と集落の道が重ね合わせで一致。identify では点が 2 つしか読めず変換を求められなかったページ
+07-1_nishi.pdf,63,fits/07_63.json,checks/07_63.json,anchor,周船寺第一（筑前高校の周り）。高校のプール・西の水路の曲がり・池の北西の角・まっすぐな水路と道の交差 2 か所の5点（縦横比 0.988、残差 2〜7m）。県道（黄色の道）と集落の道が重ね合わせで一致。identify では点が 2 つしか読めず変換を求められなかったページ
+07-1_nishi.pdf,66,fits/07_66.json,,visual,西都（九大学研都市駅の周り）。北が −3.1° 傾いた略図で、病院・駅・湯溜池の東の黄色い道の3点に傾き付きで合わせた（anchor_fit --fit-rot、残差 25〜31m のため検証点にしない）。重ね画像で運河・線路・高速道路は 10m 以内で一致するが、北西の隅の国道202号は 25m ほど北にずれる。精度はおよそ 10〜25m（元データの座標は 80〜170m ずれていた）
+07-1_nishi.pdf,68,fits/07_68.json,checks/07_68.json,anchor,元岡（瑞梅寺川と東の川）。県道の合流・県道が東の川を渡る所・北の水路と道の交差・東の川の橋 2 か所の5点（縦横比 0.985、残差 5〜16m）。両方の川の堤防と県道（黄色の道）が重ね合わせで一致。右下の点は番号が切れているが田尻中公園の横なので 33-5（manual_obs）。identify では点が 2 つしか読めず変換を求められなかったページ
+07-1_nishi.pdf,79,fits/07_79.json,checks/07_79.json,anchor,玄洋（今山・横浜）。東西の県道が海沿いの県道に合流する所と、西の水路を渡る所の2点（縦横比は点の形から 1.0、残差 2m）。海岸線・海沿いの県道・横浜の碁盤目の道が重ね合わせで一致。identify では点が 2 つしか読めず変換を求められなかったページ
+07-1_nishi.pdf,67,fits/07_67.json,checks/07_67.json,anchor,徳永〜女原。徳永東（県道と高速道路の交差）・県道の曲がり角・池 3 つの重心の5点（縦長に引き伸ばされた地図で縦横比 1.092、縮尺 0.44。残差 5〜17m）。池 4 つ・県道・西の小川・集落の道が重ね合わせで一致。池の対応は pairs/07_67_anchors.json（緯度経度）
+07-1_nishi.pdf,71,fits/07_71.json,,visual,元岡・元浜（大坂の池）。大坂の池の重心と北東の角（県道沿い、33-8）・南の県道・元浜の水路と南北の道の5点（縦長に引き伸ばされた地図で縦横比 1.284、縮尺 0.36）。略図にゆがみがあり残差 12〜30m のため検証点にしない。池・県道・元浜の水路は重ね画像で 20〜30m 以内。33-8 の元データの座標は 570m 離れていた。対応は pairs/07_71_anchors.json
+07-1_nishi.pdf,10,fits/07_10.json,,visual,愛宕浜二丁目のマンション街。略図の建物の塗りと地理院地図の建物の重なりが最大になる縮尺・平行移動を総当たりで探索（縮尺 0.294、縦横比 1.0）。マンションの形・戸建ての街区・海岸線・道路が重ね合わせで一致。検証点なし
+07-1_nishi.pdf,16,fits/07_16.json,,visual,能古島の北浦（東岸の砂浜）。地番の住所検索で能古島と確認し、4-13 を元データの座標に置いて縮尺 0.5 で重ねると、砂浜・海沿いの道・東西の道・南の防波堤が 20〜30m 以内で一致。検証点なし（4-13 は動かない）
+07-1_nishi.pdf,39,fits/07_39.json,,visual,西の丘（西の丘中央公園）。縮尺 0.45 で仮置きし、北の公園の池と東の池が重なるよう東へ 70m ずらした。マンション群・円弧状の道・街区が一致。検証点なし
+07-1_nishi.pdf,54,fits/07_54.json,checks/07_54.json,anchor,今宿青木（国道202号バイパス沿い）。北の川が県道に当たる所と、県道がバイパスに寄る所の2点（横長の地図で縦横比 0.72、縮尺 0.49）。バイパス・県道（黄色の道）・その間の川・集落の道が重ね合わせで一致。元データの座標は約 500m 西の別の場所だった
+07-1_nishi.pdf,57,fits/07_57.json,checks/07_57.json,anchor,今宿上ノ原（焼山池・七寺川）。焼山池の重心と北東の池の角の2点（縦横比は焼山池の形から 0.79、縮尺 0.37）。七寺川・支流・道路が重ね合わせで一致。地番の住所検索で位置を確認（元データの座標は約 500m 南）
+07-1_nishi.pdf,60,fits/07_60.json,checks/07_60.json,anchor,今津（呑山堤・今津運動公園）。県道の分かれ目・南北の県道の曲がり・呑山堤の北端の3点（縦横比 0.886、残差 12〜16m）。県道 2 本・池・運動公園が重ね合わせで一致
+07-1_nishi.pdf,61,fits/07_61.json,checks/07_61.json,anchor,今津大原（大原川の河口）。県道が大原川を渡る所と川の曲がりの2点（縦横比 0.9、縮尺 0.37）。川・県道・街区が一致し、海岸線は 40m ほどの差。地番の住所検索で位置を確認（元データの 29-7・29-8 は今津公園の座標で、約 1.5km 東だった）
+07-1_nishi.pdf,70,fits/07_70.json,,visual,桑原（九大伊都キャンパス北端の池と川）。縮尺 0.4 で仮置きし、略図と地理院地図の池の重心が重なるようずらした。池・川・川沿いの道・集落の道が重ね合わせで一致。検証点なし
+07-1_nishi.pdf,78,fits/07_78.json,checks/07_78.json,anchor,草場（草場川・大浴池）。集落の小さな池・大浴池・南東の池の重心の3点（縦横比 0.96、残差 1m 以下）。草場川・白木神社・道路が重ね合わせで一致
+01-1_higashi.pdf,55,fits/01_55.json,,visual,香椎照葉（照葉小中・海岸）。44-7 を元データの座標に置いて縮尺 0.3 で重ねると、碁盤目の街区・学校・海岸線が一致。検証点なし
+01-1_higashi.pdf,58,fits/01_58.json,checks/01_58.json,anchor,土井（土井駅・ケ浦池）。県道（黄色の道）の交差・曲がり 4 点（縦横比 0.97、残差 5〜9m）。鉄道 2 本・ケ浦池・大型店舗が重ね合わせで一致
+02-1_hakata.pdf,20,fits/02_20.json,checks/02_20.json,anchor,空港前・別府西（福岡空港駅の北）。稲城交差点・五斗蔵交差点・空港通りの曲がり・別府西の池の4点（縦横比 1.02、残差 4〜17m）。川・池・道路・空港駅が重ね合わせで一致
+06-1_sawara.pdf,12,fits/06_12.json,checks/06_12.json,roadmatch,西新（西南学院大・修猷館・西新駅）。roadmatch.py（色の付いた道を地理院の幹線の中心線に重ねる）で縮尺 0.605、縦横比 0.944、平均距離 4.2m。bldmatch（0.600・0.95）とも一致。検証点は西新公園の池・サザエさん通りの西端・樋井川の橋の 3 点（残差 6m 前後。修猷館の南西の角は読み違いだったので外した）。identify の変換は縮尺が 1 割小さく、西側で 30〜50m ずれていた（道路が一本隣の道に重なって合って見えた）。v1 の 1-1〜1-4 は略図の点と 100〜300m 離れていた。1-4 は点の並びで隣の 4-1 の点に割り当てられていたので manual_obs で直した
+06-1_sawara.pdf,14,fits/06_14.json,,roadmatch,高取・祖原・西新五丁目（紅葉八幡宮・鹿原山）。roadmatch.py で縮尺 0.630、縦横比 1.152、平均距離 5.0m。公園と道路が重ね合わせで一致。12 ページと共通の 1-3・1-4 は 12 ページの変換と 9〜20m で一致。identify の変換（縮尺 0.661、縦横比 1.12）はずれが中央値 66m。検証点なし
+06-1_sawara.pdf,13,fits/06_13.json,,roadmatch,西新〜城西・曙（樋井川・明治通り）。roadmatch.py で縮尺 0.677、縦横比 0.854、平均距離 4.1m（bldmatch も縮尺 0.66 以上・縦横比 0.88・同じ向きのずれ）。identify の変換は縮尺 0.495 で 4 割小さく、西新第二の点が街区の中に入っていた。点の並びの割り当ても隣の投票区の点を取っていたので、西新第二 2-1・2-3・2-5・2-7・2-8 を manual_obs に書いた。12 ページと共通の 2-1・2-3・2-4 は 12 ページの変換と 3m 以内で一致。樋井川・公園・道路が重ね合わせで一致。検証点なし
+07-1_nishi.pdf,22,fits/07_22.json,checks/07_22.json,anchor,玄界島の漁港。突堤の先端 2 か所と中央の岸壁の角 2 か所（縦横比 0.985、残差 1m 以下）。集落の道と防波堤が一致。元データの座標は本土側にあり使えないページ
+01-1_higashi.pdf,52,fits/01_52.json,checks/01_52.json,anchor,博見池・休暇村の池 2 つ・西福寺の卍・鳥居記号 2 つ（--q0 0.643 --fit-q、縦横比 0.640。残差 9〜26m で、鳥居記号は 22〜26m ずれるので検証点には入れない。県道・集落の道・丘の周回路がおおむね一致）。identify（読み取り 3 点、残差中央値 29m）から地図の中心で約 210m 移動
+01-1_higashi.pdf,53,fits/01_53.json,checks/01_53.json,anchor,防波堤の両端・突堤・県道が川を渡る所（--q0 0.66 --fit-q、縦横比 0.653。残差 1〜4m。海岸の県道・漁港の区画・防波堤が一致）。identify（読み取り 4 点、残差中央値 21m）から地図の中心で約 75m 移動
+01-1_higashi.pdf,43,fits/01_43.json,checks/01_43.json,anchor,プール 3 面・護岸の角・雁ノ巣駅のホーム（--q0 0.45 --fit-q、縦横比 0.452 で横に引き伸ばされた地図。残差 1〜5m。団地の街路・海岸線・鉄道が一致。雁ノ巣駅は pairs/01_43b.json）。点の検出からも漏れていた（点が楕円）ページ（点は manual_obs.json）
+02-1_hakata.pdf,32,fits/02_32.json,checks/02_32.json,pools,水面 16/16 点 RMS 0.8m（処理場の水槽が並ぶので川岸・道路の重なりでも確認）
+04-1_minami.pdf,40,fits/04_40.json,checks/04_40.json,pools,水面 5/6 点 RMS 5.1m
+04-1_minami.pdf,42,fits/04_42.json,checks/04_42.json,pools,水面 3/3 点 RMS 3.2m
+06-1_sawara.pdf,22,fits/06_22.json,checks/06_22.json,anchor,プール＋〒＋県道と国道の交差点（--fit-q、残差 10〜12m。川・県道・団地の道路格子が一致）。identify の縮尺が 37% 小さかった
+06-1_sawara.pdf,25,fits/06_25.json,checks/06_25.json,anchor,プール＋水路と道路の交差2点（残差 4m 以内。団地の道路と公園の縁がページ全体で一致）。identify から 12〜39m 移動
+06-1_sawara.pdf,16,fits/06_16.json,checks/06_16.json,anchor,池の重心＋交差点 3 点（--q0 0.56 --fit-q、縦横比 0.532 で横に引き伸ばされた地図。残差 1〜3m。公園の楕円・道路・住宅街の区画が一致。地図記号の位置は 10〜28m ずれるので目印に使わない）。OCR がラベルを読めず読み取りから漏れていたページ（点は manual_obs.json）
+06-1_sawara.pdf,46,fits/06_46.json,checks/06_46.json,anchor,神社・寺・消防出張所の地図記号 3 点（--fit-q、残差 7〜17m。国道263・東西の道路・山の縁が一致）。OCR がラベルを読めず読み取りから漏れていたページ（点は manual_obs.json）
+06-1_sawara.pdf,52,fits/06_52.json,checks/06_52.json,pools,水面 3/3 点 RMS 3.0m
+07-1_nishi.pdf,24,fits/07_24.json,checks/07_24.json,pools,水面 3/3 点 RMS 2.6m
+07-1_nishi.pdf,72,fits/07_72.json,checks/07_72.json,pools,水面 3/5 点 RMS 0.8m
+07-1_nishi.pdf,15,fits/07_15.json,checks/07_15.json,anchor,小呂島の漁港。ほぼ海で目印が少ないため、岸壁の先端 1 点＋地図の縮尺記号（30m = 69 画素 → 0.435 m/画素、縦横比 1.0）。掲示場の点は元データの座標と 2m 以内。OCR がラベルを読めず読み取りから漏れていたページ（点は manual_obs.json）
+07-1_nishi.pdf,17,fits/07_17.json,checks/07_17.json,anchor,神社の記号＋川と道路の交差の2点（縦横比は点が真円なので 1.0 に固定）。東海岸の線と集落の道路が一致。OCR がラベルを読めず読み取りから漏れていたページ（点は manual_obs.json）
+07-1_nishi.pdf,59,fits/07_59.json,checks/07_59.json,anchor,寺 3 か所と郵便局（--q0 0.68 --fit-q、縦横比 0.666。残差 5〜19m。農地の区画・水路・海岸の県道・集落の道が一致）。OCR がラベルを読めず読み取りから漏れていたページ（点は manual_obs.json）
+07-1_nishi.pdf,76,fits/07_76.json,checks/07_76.json,anchor,池 2 か所の重心・県道の屈曲点・川沿いの道の分岐（--q0 0.6 --fit-q、縦横比 0.597 で横に引き伸ばされた地図。残差 2〜7m。県道と川沿いの道が一致）。OCR がラベルを読めず読み取りから漏れていたページ（点は manual_obs.json）
+06-1_sawara.pdf,17,fits/06_17.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.8141、縦横比 0.866、平均距離 4.8m、幹線の取りこぼし 1%。evaluate の基準（7m 以下・端に張り付かない・照合済みページと 25m 以内）を満たす
+06-1_sawara.pdf,18,fits/06_18.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.4972、縦横比 1.016、平均距離 5.6m、幹線の取りこぼし 0%。evaluate の基準を満たし、重ね画像で道・川が一致
+06-1_sawara.pdf,19,fits/06_19.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.6092、縦横比 1.010、平均距離 6.4m、幹線の取りこぼし 2%。evaluate の基準を満たす
+06-1_sawara.pdf,20,fits/06_20.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.3611、縦横比 1.036、平均距離 3.3m、幹線の取りこぼし 0%。evaluate の基準を満たす
+06-1_sawara.pdf,35,fits/06_35.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.5735、縦横比 0.850、平均距離 3.1m、幹線の取りこぼし 4%。evaluate の基準を満たし、重ね画像で学校・道が一致
+06-1_sawara.pdf,42,fits/06_42.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.7831、縦横比 0.960、平均距離 1.8m、幹線の取りこぼし 0%。照合済みページと 13m で一致（11 点）
+06-1_sawara.pdf,44,fits/06_44.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.7098、縦横比 1.038、平均距離 2.1m、幹線の取りこぼし 0%。evaluate の基準を満たす
+06-1_sawara.pdf,45,fits/06_45.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.7190、縦横比 1.160、平均距離 2.0m、幹線の取りこぼし 1%。evaluate の基準を満たす
+06-1_sawara.pdf,48,fits/06_48.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.9558、縦横比 1.060、平均距離 2.7m、幹線の取りこぼし 1%。照合済みページと 6m で一致（6 点）
+06-1_sawara.pdf,49,fits/06_49.json,,roadmatch,一括照合（2026-12-05）。roadmatch.py で縮尺 0.7307、縦横比 1.124、平均距離 1.9m、幹線の取りこぼし 0%。evaluate の基準を満たす
+06-1_sawara.pdf,15,fits/06_15.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py（仮の変換の縮尺 ±15%、縦横比 ±0.15）で縮尺 0.6961、縦横比 0.734、一致 0.440。14 ページと 4-1・4-8 で 9〜18m 一致（点の並びで付けた 3-1・3-2・4-3 は取り違え）
+06-1_sawara.pdf,24,fits/06_24.json,,bldmatch,一括照合（2026-12-05）。roadmatch は平均距離 16m で不採用。bldmatch.py で縮尺 0.5143、縦横比 0.950、一致 0.604。照合済みページと 4〜5m で一致
+06-1_sawara.pdf,26,fits/06_26.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.6394、縦横比 0.781、一致 0.422
+06-1_sawara.pdf,27,fits/06_27.json,,bldmatch,一括照合（2026-12-05）。色の道がほぼ一本で roadmatch の縮尺が決まらない。bldmatch.py で縮尺 0.4057、縦横比 1.022、一致 0.615。有住 16-2 が南東・16-3/16-4 が東・16-6 が南へ動き、ユーザーの指摘と同じ向き
+06-1_sawara.pdf,28,fits/06_28.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.6790、縦横比 0.803、一致 0.346
+06-1_sawara.pdf,29,fits/06_29.json,,bldmatch,一括照合（2026-12-05）。roadmatch は平均距離 11m・取りこぼし 43% で不採用。bldmatch.py で縮尺 0.6472、縦横比 0.900、一致 0.296
+06-1_sawara.pdf,30,fits/06_30.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.4408、縦横比 1.110、一致 0.430
+06-1_sawara.pdf,31,fits/06_31.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.6781、縦横比 1.020、一致 0.443
+06-1_sawara.pdf,32,fits/06_32.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.6398、縦横比 0.758、一致 0.383
+06-1_sawara.pdf,33,fits/06_33.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.4335、縦横比 1.040、一致 0.512
+06-1_sawara.pdf,34,fits/06_34.json,,bldmatch,一括照合（2026-12-05）。色の道がない（roadmatch 不可）。bldmatch.py で縮尺 0.3521、縦横比 1.030、一致 0.685。照合済みページと 3〜4m で一致
+06-1_sawara.pdf,37,fits/06_37.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.5252、縦横比 1.010、一致 0.569
+06-1_sawara.pdf,38,fits/06_38.json,,bldmatch,一括照合（2026-12-05）。色の道がない（roadmatch 不可）。bldmatch.py で縮尺 0.5950、縦横比 0.774、一致 0.662
+06-1_sawara.pdf,39,fits/06_39.json,,bldmatch,一括照合（2026-12-05）。roadmatch は平均距離 10m・取りこぼし 22% で不採用。bldmatch.py で縮尺 0.7035、縦横比 0.890、一致 0.439
+06-1_sawara.pdf,40,fits/06_40.json,,bldmatch,一括照合（2026-12-05）。roadmatch は平均距離 9m で不採用。bldmatch.py で縮尺 0.9264、縦横比 1.010、一致 0.430
+06-1_sawara.pdf,41,fits/06_41.json,,bldmatch,一括照合（2026-12-05）。roadmatch は縮尺が探索の端に張り付き不採用。bldmatch.py で縮尺 0.5154、縦横比 1.030、一致 0.518。照合済みページと 22m

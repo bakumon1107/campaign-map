@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>福岡市 掲示場 新旧比較</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font: 13px/1.5 system-ui, sans-serif; color: #222; }
+  #wrap { display: flex; height: 100%; }
+  #side { width: 340px; display: flex; flex-direction: column; border-right: 1px solid #ccc; }
+  #ctrl { padding: 10px 12px; border-bottom: 1px solid #ddd; }
+  #ctrl h1 { font-size: 15px; margin: 0 0 6px; }
+  #ctrl label { display: block; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .ln { display: inline-block; width: 18px; height: 3px; margin-right: 4px; vertical-align: 3px; }
+  #summary { color: #555; margin-top: 6px; }
+  #list { overflow: auto; flex: 1; }
+  #list div { padding: 5px 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+  #list div:hover { background: #f3f6fb; }
+  #list b { font-variant-numeric: tabular-nums; }
+  #map { flex: 1; }
+  .pop td { padding: 1px 6px 1px 0; vertical-align: top; }
+  .pop th { text-align: left; padding-top: 4px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="side">
+    <div id="ctrl">
+      <h1>福岡市 掲示場 新旧比較</h1>
+      <label><input type="checkbox" id="showOld" checked><span class="sw" style="background:#f08c00"></span>元データ（参院選2025ベース）</label>
+      <label><input type="checkbox" id="showNew" checked><span class="sw" style="background:#1864ab"></span>新データ（選管2026一覧）</label>
+      <label><input type="checkbox" id="showLines" checked>同じ掲示場を線で結ぶ
+        <span class="ln" style="background:#adb5bd"></span>&lt;80m
+        <span class="ln" style="background:#f59f00"></span>&lt;150m
+        <span class="ln" style="background:#e03131"></span>150m〜</label>
+      <label><input type="checkbox" id="showRemoved" checked><span class="sw" style="background:#fff;border:2px solid #f08c00;width:7px;height:7px"></span>元データにしかない（廃止・移設前）</label>
+      <label><input type="checkbox" id="showGuess" checked><span class="ln" style="background:repeating-linear-gradient(90deg,#9c36b5 0 4px,transparent 4px 7px)"></span>推定の対応（住所・名称が変わったもの。近い順に300m以内）</label>
+      <label><input type="checkbox" id="showAdded" checked><span class="sw" style="background:#fff;border:2px solid #1864ab;width:7px;height:7px"></span>新データにしかない（新設・移設後）</label>
+      <div style="margin-top:6px">
+        ずれ <select id="minDist">
+          <option value="0" selected>すべて</option>
+          <option value="30">30m以上</option>
+          <option value="80">80m以上</option>
+          <option value="150">150m以上</option>
+          <option value="500">500m以上</option>
+        </select>
+        座標の出どころ <select id="source">
+          <option value="">すべて</option>
+          <option value="map">略図（map）</option>
+          <option value="current">元データ（current）</option>
+          <option value="gsi">住所検索（gsi）</option>
+        </select>
+      </div>
+      <div style="margin-top:4px">検索 <input id="q" placeholder="番号・住所・名称" style="width:200px"></div>
+      <div id="summary"></div>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="map"></div>
+</div>
+<script>
+const DATA = /*DATA*/null;
+const map = L.map("map", { preferCanvas: true });
+// 表示範囲はデータ全体（区だけの比較なら区、市全体なら市）
+map.fitBounds(L.latLngBounds(DATA.pairs.map((p) => p.p).filter(Boolean)).pad(0.05));
+L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+  maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>',
+}).addTo(map);
+
+const layer = L.layerGroup().addTo(map);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const lineColor = (d) => (d < 80 ? "#adb5bd" : d < 150 ? "#f59f00" : "#e03131");
+const SRC = { map: "略図の点", current: "元データの座標", gsi: "住所検索" };
+
+function popup(p) {
+  let h = `<table class="pop"><tr><th colspan="2" style="color:#1864ab">新: ${esc(p.n)}</th></tr>
+    <tr><td>住所</td><td>${esc(p.a)}</td></tr><tr><td>名称</td><td>${esc(p.nm)}</td></tr>
+    <tr><td>座標</td><td>${esc(SRC[p.s] || p.s)}${p.v ? `（照合: ${esc(p.v)}）` : ""}</td></tr>`;
+  if (p.o) {
+    h += `<tr><th colspan="2" style="color:#f08c00">元${p.g ? "（推定）" : ""}: ${esc(p.on)}</th></tr>
+      <tr><td>住所</td><td>${esc(p.oa)}</td></tr><tr><td>名称</td><td>${esc(p.onm)}</td></tr>
+      <tr><td>ずれ</td><td><b>${p.d}m</b></td></tr>`;
+  }
+  return h + "</table>";
+}
+function removedPopup(r) {
+  return `<table class="pop"><tr><th colspan="2" style="color:#f08c00">元データのみ: ${esc(r.on)}</th></tr>
+    <tr><td>住所</td><td>${esc(r.oa)}</td></tr><tr><td>名称</td><td>${esc(r.onm)}</td></tr></table>`;
+}
+
+function render() {
+  layer.clearLayers();
+  const min = Number($("minDist").value);
+  const src = $("source").value;
+  const q = $("q").value.trim();
+  const hit = (...xs) => !q || xs.some((x) => x && x.includes(q));
+  const showOld = $("showOld").checked, showNew = $("showNew").checked, showLines = $("showLines").checked;
+  const listed = [];
+  let nPairs = 0, nGuess = 0, nAdded = 0, nRemoved = 0;
+
+  for (const p of DATA.pairs) {
+    if (src && p.s !== src) continue;
+    if (!hit(p.n, p.a, p.nm, p.on, p.oa, p.onm)) continue;
+    if (!p.o) {
+      if (!$("showAdded").checked) continue;
+      nAdded++;
+      const m = L.circleMarker(p.p, { radius: 6, color: "#1864ab", weight: 2, fillColor: "#fff", fillOpacity: 1 }).bindPopup(popup(p));
+      layer.addLayer(m);
+      listed.push({ label: `新設 ${p.n}`, sub: p.a, d: null, m, bounds: [p.p] });
+      continue;
+    }
+    if (p.g && !$("showGuess").checked) continue;
+    if (!p.g && p.d < min) continue;
+    if (p.g) nGuess++; else nPairs++;
+    let m = null;
+    if (p.g) layer.addLayer(L.polyline([p.o, p.p], { color: "#9c36b5", weight: 2, dashArray: "5 4", opacity: 0.9 }).bindPopup(popup(p)));
+    else if (showLines && p.d > 0) layer.addLayer(L.polyline([p.o, p.p], { color: lineColor(p.d), weight: p.d >= 150 ? 3 : 2, opacity: 0.9 }).bindPopup(popup(p)));
+    if (showOld) layer.addLayer(L.circleMarker(p.o, { radius: 4, color: "#f08c00", weight: 1, fillColor: "#f08c00", fillOpacity: 0.9 }).bindPopup(popup(p)));
+    if (showNew) { m = L.circleMarker(p.p, { radius: 4, color: "#1864ab", weight: 1, fillColor: "#1864ab", fillOpacity: 0.9 }).bindPopup(popup(p)); layer.addLayer(m); }
+    listed.push({ label: (p.g ? "推定 " : "") + p.n + (p.on !== p.n ? `（元 ${p.on}）` : ""), sub: `${p.a}　${SRC[p.s] || p.s}${p.v ? "・" + p.v : ""}`, d: p.d, m, bounds: [p.o, p.p], pop: popup(p) });
+  }
+  if ($("showRemoved").checked) {
+    for (const r of DATA.removed) {
+      if (!hit(r.on, r.oa, r.onm)) continue;
+      nRemoved++;
+      const m = L.circleMarker(r.o, { radius: 6, color: "#f08c00", weight: 2, fillColor: "#fff", fillOpacity: 1 }).bindPopup(removedPopup(r));
+      layer.addLayer(m);
+      listed.push({ label: `廃止 ${r.on}`, sub: r.oa, d: null, m, bounds: [r.o] });
+    }
+  }
+
+  $("summary").textContent = `表示: 対応あり ${nPairs}件・推定 ${nGuess}件・新設 ${nAdded}件・廃止 ${nRemoved}件`;
+  listed.sort((a, b) => (b.d ?? -1) - (a.d ?? -1));
+  const list = $("list");
+  list.innerHTML = "";
+  for (const it of listed.slice(0, 500)) {
+    const div = document.createElement("div");
+    div.innerHTML = `${it.d != null ? `<b>${it.d}m</b> ` : ""}${esc(it.label)}<br><span style="color:#666">${esc(it.sub)}</span>`;
+    div.onclick = () => {
+      map.fitBounds(L.latLngBounds(it.bounds).pad(0.6), { maxZoom: 17 });
+      if (it.m) it.m.openPopup(); else L.popup().setLatLng(it.bounds[1]).setContent(it.pop).openOn(map);
+    };
+    list.appendChild(div);
+  }
+}
+for (const id of ["showOld", "showNew", "showLines", "showRemoved", "showAdded", "showGuess", "minDist", "source"]) $(id).addEventListener("change", render);
+$("q").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

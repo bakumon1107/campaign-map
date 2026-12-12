@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>福岡市 掲示場の座標比較（元データ / v1 / 最新）</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  :root { --o: #1f6feb; --v: #1a9850; --l: #d62728; --line: #555; --bg: #fff; --fg: #1b1b1b; --mute: #666; --bd: #ddd; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 14px; color: var(--fg); }
+  #app { display: flex; height: 100%; }
+  #side { width: 360px; flex: none; overflow-y: auto; border-right: 1px solid var(--bd); padding: 12px; background: var(--bg); }
+  #map { flex: 1; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: var(--mute); font-size: 12px; margin-bottom: 10px; }
+  fieldset { border: 1px solid var(--bd); border-radius: 6px; margin: 0 0 10px; padding: 8px 10px; }
+  legend { font-size: 12px; color: var(--mute); padding: 0 4px; }
+  label { display: block; margin: 3px 0; }
+  select, input[type=number], input[type=search] { width: 100%; padding: 4px 6px; font-size: 14px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > * { flex: 1; }
+  button { padding: 5px 8px; font-size: 14px; cursor: pointer; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; border: 2px solid #fff; box-shadow: 0 0 0 1px #888; }
+  #info { font-size: 12px; line-height: 1.5; background: #f6f8fa; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
+  #info b { font-size: 13px; }
+  #list { list-style: none; margin: 0; padding: 0; }
+  #list li { padding: 5px 4px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 13px; }
+  #list li:hover { background: #f0f4ff; }
+  #list .d { color: var(--mute); font-size: 12px; }
+  .far { color: var(--l); font-weight: 600; }
+  .count { color: var(--mute); font-size: 12px; margin: 4px 0; }
+  .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
+  @media (max-width: 760px) {
+    #app { flex-direction: column; }
+    #side { width: 100%; height: 45%; border-right: none; border-bottom: 1px solid var(--bd); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <h1>福岡市 掲示場の座標比較</h1>
+    <div class="sub">元データ（clone 時）・v1（略図の点の並び）・最新（地図照合後）を重ねて表示します。</div>
+
+    <fieldset>
+      <legend>絞り込み</legend>
+      <label>区 <select id="ward"></select></label>
+      <label>投票区（略図の番号 1-1〜） <select id="prec"></select></label>
+      <label>PDF のページ <select id="page"></select></label>
+      <div class="row"><button id="prev">◀ 前のページ</button><button id="next">次のページ ▶</button></div>
+      <label style="margin-top:6px">番号・名称・住所で検索 <input id="q" type="search" placeholder="例: 29-8（区を選んで）、今津-8、大原"></label>
+      <label>元データ→最新 の移動が <input id="mind" type="number" min="0" step="10" value="0" style="width:90px;display:inline-block"> m 以上</label>
+    </fieldset>
+
+    <div id="info"></div>
+
+    <fieldset>
+      <legend>表示</legend>
+      <label><input type="checkbox" id="sO" checked> <span class="dot" style="background:var(--o)"></span>元データ</label>
+      <label><input type="checkbox" id="sV" checked> <span class="dot" style="background:var(--v)"></span>v1</label>
+      <label><input type="checkbox" id="sL" checked> <span class="dot" style="background:var(--l)"></span>最新</label>
+      <label><input type="checkbox" id="sLine" checked> 移動の線（元データ・v1 → 最新）</label>
+      <label><input type="checkbox" id="sNum"> 番号を表示</label>
+    </fieldset>
+
+    <div class="count" id="count"></div>
+    <ul id="list"></ul>
+  </div>
+  <div id="map"></div>
+</div>
+<script>
+/*DATA*/
+const map = L.map("map", { preferCanvas: true }).setView([33.59, 130.40], 12);
+const gsiAttr = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>';
+const bases = {
+  "標準地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", { maxZoom: 18, attribution: gsiAttr }),
+  "淡色地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", { maxZoom: 18, attribution: gsiAttr }),
+  "写真": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", { maxZoom: 18, attribution: gsiAttr }),
+};
+bases["淡色地図"].addTo(map);
+L.control.layers(bases, null, { collapsed: false }).addTo(map);
+L.control.scale({ imperial: false }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+const $ = (id) => document.getElementById(id);
+const PAGE_BY_KEY = Object.fromEntries(PAGES.map((p) => [p.k, p]));
+const SRC = { map: "略図（点の並び）", map_label: "略図（番号）", map_orphan: "略図（番号なしの点）", current: "元データ", gsi: "住所検索" };
+const wards = [...new Set(PAGES.map((p) => p.w))];
+$("ward").innerHTML = '<option value="">すべての区</option>' + wards.map((w) => `<option>${w}</option>`).join("");
+
+function pagesOfWard() {
+  const w = $("ward").value;
+  return PAGES.filter((p) => !w || p.w === w);
+}
+function fillPrecs() {
+  const w = $("ward").value;
+  if (!w) { $("prec").innerHTML = '<option value="">（区を選ぶと選べます）</option>'; $("prec").disabled = true; return; }
+  const m = new Map();
+  for (const b of BOARDS) if (b.w === w) { const e = m.get(b.pn) || { pr: b.pr, n: 0 }; e.n++; m.set(b.pn, e); }
+  $("prec").disabled = false;
+  $("prec").innerHTML = '<option value="">（投票区で絞らない）</option>' +
+    [...m.entries()].sort((a, b) => a[0] - b[0])
+      .map(([pn, e]) => `<option value="${pn}">${pn} ${esc(e.pr)}（${pn}-1〜${pn}-${e.n}）</option>`).join("");
+}
+function fillPages(keep) {
+  const ps = pagesOfWard();
+  $("page").innerHTML = '<option value="">（ページで絞らない）</option>' +
+    ps.map((p) => `<option value="${p.k}">${p.k}　${p.pr}${p.st === "地図と照合済み" ? "" : "　［" + p.st + "］"}</option>`).join("");
+  if (keep && ps.some((p) => p.k === keep)) $("page").value = keep;
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function fmt(d) { return d == null ? "—" : d + "m"; }
+function popup(b) {
+  const pl = b.l ? `<a href="https://maps.gsi.go.jp/#18/${b.l[0]}/${b.l[1]}/" target="_blank" rel="noopener">地理院地図で開く</a>` : "";
+  return `<b>${esc(b.w)} ${esc(b.lb)}</b>　${esc(b.n)}<br>${esc(b.nm)}<br>${esc(b.ad)}<br>` +
+    `<span style="color:var(--l)">●</span> 最新: ${esc(SRC[b.ls] || b.ls)}<br>` +
+    `<span style="color:var(--v)">●</span> v1: ${esc(SRC[b.vs] || b.vs)}（最新まで ${fmt(b.dvl)}）<br>` +
+    `<span style="color:var(--o)">●</span> 元データ（最新まで ${fmt(b.dol)}）<br>` +
+    `ページ: ${b.pg.length ? b.pg.map((k) => `<a href="#p=${k}">${k}</a>`).join(" ") : "なし"}<br>${pl}`;
+}
+
+let shown = [];
+function selected() {
+  const w = $("ward").value, k = $("page").value, q = $("q").value.trim(), mind = +$("mind").value || 0;
+  const pn = $("prec").value;
+  const isLabel = /^[0-9]+-[0-9]+$/.test(q);
+  return BOARDS.filter((b) =>
+    (!w || b.w === w) && (!pn || b.pn === +pn) && (!k || b.pg.includes(k)) &&
+    (!q || (isLabel ? b.lb === q : (b.n + b.nm + b.ad).includes(q))) &&(mind === 0 || (b.dol != null && b.dol >= mind))
+  );
+}
+function draw(fit) {
+  layer.clearLayers();
+  shown = selected();
+  if ((+$("mind").value || 0) > 0) shown.sort((a, b) => (b.dol ?? 0) - (a.dol ?? 0));
+  const sO = $("sO").checked, sV = $("sV").checked, sL = $("sL").checked, sLine = $("sLine").checked, sNum = $("sNum").checked;
+  const pts = [];
+  for (const b of shown) {
+    if (sLine && b.l) {
+      if (sO && b.o && b.dol > 0) L.polyline([b.o, b.l], { color: "#1f6feb", weight: 1.5, opacity: 0.6, dashArray: "4 4" }).addTo(layer);
+      if (sV && b.v && b.dvl > 0) L.polyline([b.v, b.l], { color: "#1a9850", weight: 1.5, opacity: 0.7 }).addTo(layer);
+    }
+    if (sO && b.o) { L.circleMarker(b.o, { radius: 5, color: "#fff", weight: 1.5, fillColor: "#1f6feb", fillOpacity: 0.9 }).bindPopup(() => popup(b)).addTo(layer); pts.push(b.o); }
+    if (sV && b.v) { L.circleMarker(b.v, { radius: 5, color: "#fff", weight: 1.5, fillColor: "#1a9850", fillOpacity: 0.9 }).bindPopup(() => popup(b)).addTo(layer); pts.push(b.v); }
+    if (sL && b.l) {
+      const m = L.circleMarker(b.l, { radius: 7, color: "#fff", weight: 2, fillColor: "#d62728", fillOpacity: 0.95 }).bindPopup(() => popup(b)).addTo(layer);
+      if (sNum) m.bindTooltip(b.lb, { permanent: true, direction: "right", offset: [6, 0], className: "" });
+      b._m = m; pts.push(b.l);
+    }
+  }
+  $("count").textContent = `${shown.length} 件`;
+  $("list").innerHTML = shown.slice(0, 400).map((b, i) =>
+    `<li data-i="${i}"><b>${esc(b.lb)}</b> ${esc(b.n)}　${esc(b.nm)}<br><span class="d">元→最新 <span class="${b.dol >= 100 ? "far" : ""}">${fmt(b.dol)}</span> ／ v1→最新 <span class="${b.dvl >= 100 ? "far" : ""}">${fmt(b.dvl)}</span>　${esc(SRC[b.ls] || b.ls)}</span></li>`
+  ).join("") + (shown.length > 400 ? `<li class="d">（ほか ${shown.length - 400} 件。区やページで絞ってください）</li>` : "");
+  const k = $("page").value, p = PAGE_BY_KEY[k];
+  $("info").innerHTML = p
+    ? `<b>${esc(p.k)}（${esc(p.pdf)} ${p.page} ページ）</b><br>${esc(p.w)} ${esc(p.pr)}<br>判定: ${esc(p.st)}　方法: ${esc(p.mt)}<br>目視: ${esc(p.vis)}<br>${esc(p.memo)}`
+    : `ページを選ぶと、そのページに写っている掲示場だけを表示します。<br>赤＝最新、緑＝v1、青＝元データ。点を押すと詳細が出ます。`;
+  if (fit && pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 17 });
+  history.replaceState(null, "", k ? "#p=" + k : location.pathname + location.search);
+}
+$("list").addEventListener("click", (e) => {
+  const li = e.target.closest("li[data-i]"); if (!li) return;
+  const b = shown[+li.dataset.i]; const c = b.l || b.v || b.o; if (!c) return;
+  map.setView(c, Math.max(map.getZoom(), 17));
+  L.popup().setLatLng(c).setContent(popup(b)).openOn(map);
+});
+function step(d) {
+  const ps = pagesOfWard(); if (!ps.length) return;
+  const i = ps.findIndex((p) => p.k === $("page").value);
+  const j = i < 0 ? (d > 0 ? 0 : ps.length - 1) : Math.min(ps.length - 1, Math.max(0, i + d));
+  $("page").value = ps[j].k; draw(true);
+}
+$("ward").onchange = () => { fillPrecs(); fillPages(); draw(true); };
+$("prec").onchange = () => draw(true);
+$("page").onchange = () => draw(true);
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("q").oninput = () => draw(true);
+$("mind").oninput = () => draw(true);
+for (const id of ["sO", "sV", "sL", "sLine", "sNum"]) $(id).onchange = () => draw(false);
+function fromHash() {
+  const m = location.hash.match(/p=([0-9]{2}_[0-9]+)/);
+  if (m && PAGE_BY_KEY[m[1]]) { $("ward").value = PAGE_BY_KEY[m[1]].w; fillPrecs(); fillPages(m[1]); $("page").value = m[1]; }
+  else { fillPrecs(); fillPages(); }
+  draw(true);
+}
+window.addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>
