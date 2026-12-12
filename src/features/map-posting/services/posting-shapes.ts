@@ -7,6 +7,7 @@ import { isAdmin, isPostingAdmin } from "@/lib/utils/admin";
 import { chunk } from "@/lib/utils/array-utils";
 import type { PostingShapeStatus } from "../config/status-config";
 import type { MapShape } from "../types/posting-types";
+import { UserFacingError } from "../utils/action-result";
 import {
   calculatePolygonArea,
   calculatePolygonCentroid,
@@ -51,10 +52,14 @@ async function getAddressForShape(shape: MapShape): Promise<{
     };
   }
 
+  // 住所を引けなかったときは住所なしで保存する（図形の保存を優先する）
   const geocodeResult = await reverseGeocode(centroid.lat, centroid.lng);
 
   return {
-    ...geocodeResult,
+    prefecture: geocodeResult?.prefecture ?? null,
+    city: geocodeResult?.city ?? null,
+    address: geocodeResult?.address ?? null,
+    postcode: geocodeResult?.postcode ?? null,
     lat: centroid.lat,
     lng: centroid.lng,
   };
@@ -119,10 +124,14 @@ export async function authorizeShapeOwnerOrAdmin(
     .single();
 
   if (error || !data) {
-    throw new Error("図形が見つかりません");
+    throw new UserFacingError(
+      "図形が見つかりません（削除された可能性があります）",
+    );
   }
   if (data.user_id !== user.id && !isAdmin(user) && !isPostingAdmin(user)) {
-    throw new Error("この図形を操作する権限がありません");
+    throw new UserFacingError(
+      "この図形を操作する権限がありません（作成した人か管理者だけが変更できます）",
+    );
   }
   return { type: data.type as MapShape["type"], event_id: data.event_id };
 }
@@ -141,10 +150,10 @@ export async function assertEventActive(eventId: string): Promise<void> {
     throw error;
   }
   if (!data) {
-    throw new Error("イベントが見つかりません");
+    throw new UserFacingError("イベントが見つかりません");
   }
   if (!data.is_active) {
-    throw new Error("このイベントは終了しているため、変更できません");
+    throw new UserFacingError("このイベントは終了しているため、変更できません");
   }
 }
 
@@ -161,7 +170,9 @@ export async function deleteShape(id: string) {
     throw error;
   }
   if (count == null || count === 0) {
-    throw new Error("No shape deleted");
+    throw new UserFacingError(
+      "図形が見つかりません（削除された可能性があります）",
+    );
   }
 }
 
@@ -264,6 +275,7 @@ export async function updateShape(
     if (centroid) {
       const geocodeResult = await reverseGeocode(centroid.lat, centroid.lng);
       addressInfo = {
+        // 住所を引けなかった（null）ときは住所の項目を含めず、保存済みの住所を残す
         ...geocodeResult,
         lat: centroid.lat,
         lng: centroid.lng,

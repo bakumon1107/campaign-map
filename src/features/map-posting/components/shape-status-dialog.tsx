@@ -29,6 +29,7 @@ import {
 } from "../config/status-config";
 import { MAX_POSTING_COUNT } from "../constants/posting";
 import type { MapShape } from "../types/posting-types";
+import { unwrapActionResult } from "../utils/action-result";
 
 interface ShapeStatusDialogProps {
   isOpen: boolean;
@@ -95,13 +96,17 @@ export function ShapeStatusDialog({
     setIsUpdating(true);
     try {
       const count = isCompleted ? postingCount : null;
-      await updateShapeStatus(shape.id, selectedStatus, memo || null, count);
+      unwrapActionResult(
+        await updateShapeStatus(shape.id, selectedStatus, memo || null, count),
+      );
       toast.success("ステータスを更新しました");
       onStatusUpdated(shape.id, selectedStatus, memo || null, count);
       onOpenChange(false);
     } catch (error) {
       console.error("Failed to update status:", error);
-      toast.error("更新に失敗しました");
+      toast.error(
+        error instanceof Error ? error.message : "更新に失敗しました",
+      );
     } finally {
       setIsUpdating(false);
     }
@@ -122,7 +127,9 @@ export function ShapeStatusDialog({
       onOpenChange(false);
     } catch (error) {
       console.error("Failed to delete shape:", error);
-      toast.error("削除に失敗しました");
+      toast.error(
+        error instanceof Error ? error.message : "削除に失敗しました",
+      );
     } finally {
       setIsDeleting(false);
     }
