@@ -75,6 +75,14 @@ export interface PostingPageClientProps {
   eventTitle: string;
   isAdmin: boolean;
   isEventActive: boolean;
+  /** 世帯密度レイヤーのデータURL。null ならレイヤーを出さない */
+  householdsDataUrls?: HouseholdsDataUrls | null;
+}
+
+/** 世帯密度レイヤーのデータURL（町丁単位と基本単位区単位） */
+export interface HouseholdsDataUrls {
+  town: string;
+  block: string;
 }
 
 // === Leaflet and Geoman Types ===

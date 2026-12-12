@@ -64,6 +64,10 @@ raw_data/
 poster_data/temp/
 poster_data/*.log
 poster_data/processed-files.json
+
+# 国勢調査データ（地域ごとのデータはリポジトリに含めず、Supabase Storage に置く）
+census_data/raw/
+census_data/output/
 /supabase/archive/
 
 temp

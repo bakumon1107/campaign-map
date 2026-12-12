@@ -47,6 +47,11 @@ export const siteConfig = {
    */
   features: parseFeatures(process.env.NEXT_PUBLIC_FEATURES),
   /**
+   * ポスティングマップに国勢調査の世帯密度レイヤーを出すかどうか（"true" で有効）。
+   * 有効にする前に census_data/README.md の手順で世帯数データを Storage に置くこと。
+   */
+  householdLayer: process.env.NEXT_PUBLIC_HOUSEHOLD_LAYER === "true",
+  /**
    * このサイトで動いているソースコードのURL（AGPL-3.0 第13条によりフッターで提示する）。
    * フォークして改変・公開する場合は、自分たちのリポジトリのURLに変更すること。
    */

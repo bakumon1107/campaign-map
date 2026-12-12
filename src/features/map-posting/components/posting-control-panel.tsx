@@ -4,8 +4,14 @@ import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
+import {
+  HOUSEHOLD_EMPTY_OUTLINE_COLOR,
+  HOUSEHOLD_NO_DATA_COLOR,
+} from "../constants/households";
+import type { HouseholdLayerStatus } from "../hooks/use-household-layer";
 import { getAllEvents } from "../loaders/posting-events-loaders";
 import type { PostingEvent } from "../services/posting-events";
+import { getDensityLegend } from "../utils/household-density";
 
 interface PostingControlPanelProps {
   eventId: string;
@@ -14,6 +20,61 @@ interface PostingControlPanelProps {
   totalPostingCount?: number;
   showOnlyMine: boolean;
   onShowOnlyMineChange: (value: boolean) => void;
+  /** 世帯密度レイヤーを使えるか（データURLが設定されているか） */
+  householdLayerAvailable?: boolean;
+  showHouseholds?: boolean;
+  onShowHouseholdsChange?: (value: boolean) => void;
+  householdStatus?: HouseholdLayerStatus;
+}
+
+function HouseholdLegend() {
+  const swatch = (color: string, opacity = 0.75) => (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "inline-block",
+        width: "14px",
+        height: "10px",
+        borderRadius: "2px",
+        background: color,
+        opacity,
+      }}
+    />
+  );
+  return (
+    <div style={{ fontSize: "11px", color: "#444", paddingLeft: "20px" }}>
+      <div style={{ marginBottom: "2px" }}>世帯/km²</div>
+      {getDensityLegend().map(({ label, color }) => (
+        <div
+          key={label}
+          style={{ display: "flex", alignItems: "center", gap: "6px" }}
+        >
+          {swatch(color)}
+          <span>{label}</span>
+        </div>
+      ))}
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <span
+          aria-hidden="true"
+          style={{
+            display: "inline-block",
+            width: "14px",
+            height: "10px",
+            borderRadius: "2px",
+            border: `1px solid ${HOUSEHOLD_EMPTY_OUTLINE_COLOR}`,
+          }}
+        />
+        <span>世帯なし</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        {swatch(HOUSEHOLD_NO_DATA_COLOR, 0.4)}
+        <span>データなし</span>
+      </div>
+      <div style={{ marginTop: "2px", color: "#666" }}>
+        寄せると街区ごとに表示
+      </div>
+    </div>
+  );
 }
 
 export function PostingControlPanel({
@@ -23,6 +84,10 @@ export function PostingControlPanel({
   totalPostingCount,
   showOnlyMine,
   onShowOnlyMineChange,
+  householdLayerAvailable = false,
+  showHouseholds = false,
+  onShowHouseholdsChange,
+  householdStatus = "idle",
 }: PostingControlPanelProps) {
   const router = useRouter();
   const [events, setEvents] = useState<PostingEvent[]>([]);
@@ -223,6 +288,49 @@ export function PostingControlPanel({
         />
         自分のエリアのみ表示
       </label>
+      {householdLayerAvailable && (
+        <>
+          <label
+            style={{
+              fontSize: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              cursor: "pointer",
+              color: showHouseholds ? "#c2410c" : "#666",
+              fontWeight: showHouseholds ? "bold" : "normal",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={showHouseholds}
+              onChange={(e) => onShowHouseholdsChange?.(e.target.checked)}
+              style={{ cursor: "pointer" }}
+            />
+            世帯密度を表示（国勢調査）
+          </label>
+          {showHouseholds && householdStatus === "loading" && (
+            <div
+              style={{ fontSize: "11px", color: "#666", paddingLeft: "20px" }}
+            >
+              読み込み中…
+            </div>
+          )}
+          {showHouseholds && householdStatus === "error" && (
+            <div
+              style={{
+                fontSize: "11px",
+                color: "#b91c1c",
+                paddingLeft: "20px",
+              }}
+            >
+              世帯数データを読み込めませんでした
+            </div>
+          )}
+          {/* 寄せて街区のデータを読み込んでいる間も、表示中の町丁の凡例は出しておく */}
+          {showHouseholds && householdStatus !== "error" && <HouseholdLegend />}
+        </>
+      )}
     </div>
   );
 }

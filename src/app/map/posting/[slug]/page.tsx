@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import PostingPageClient from "@/features/map-posting/components/posting-page";
 import { getEventBySlug } from "@/features/map-posting/loaders/posting-events-loaders";
+import { getHouseholdsDataUrls } from "@/features/map-posting/services/households";
 import { createClient } from "@/lib/supabase/client";
 import { isAdmin, isPostingAdmin } from "@/lib/utils/admin";
 
@@ -55,6 +56,7 @@ export default async function PostingEventPage({
       eventTitle={event.title}
       isAdmin={isAdmin(user) || isPostingAdmin(user)}
       isEventActive={event.is_active}
+      householdsDataUrls={getHouseholdsDataUrls()}
     />
   );
 }
