@@ -14,7 +14,6 @@ export interface BasicSettingsInput {
   siteDescription: string;
   subtitle: string;
   features: FeatureKey[];
-  targetDistricts: string[];
   completedColor: CompletedColorKey;
 }
 
@@ -27,7 +26,7 @@ function getString(formData: FormData, key: string): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-function getStrings(formData: FormData, key: string): string[] {
+export function getStrings(formData: FormData, key: string): string[] {
   return formData
     .getAll(key)
     .filter((v): v is string => typeof v === "string")
@@ -39,19 +38,13 @@ function getStrings(formData: FormData, key: string): string[] {
  * 基本設定フォームの値を検証する。
  * - サイト名は必須
  * - 機能は1つ以上（不明な値は捨てる）
- * - 対象の区割りは、選択肢（実在する区割り）に含まれるものだけ受け付ける。空なら「全区割り」
+ * ポスター掲示板マップの対象区割りは別の画面（validate-poster-settings.ts）で扱う
  */
-export function validateBasicSettings(
-  formData: FormData,
-  knownDistricts: readonly string[],
-): ValidationResult {
+export function validateBasicSettings(formData: FormData): ValidationResult {
   const siteName = getString(formData, "siteName");
   const siteDescription = getString(formData, "siteDescription");
   const subtitle = getString(formData, "subtitle");
   const rawFeatures = getStrings(formData, "features");
-  const targetDistricts = Array.from(
-    new Set(getStrings(formData, "targetDistricts")),
-  );
   const rawColor = getString(formData, "completedColor");
 
   if (!siteName) {
@@ -81,14 +74,6 @@ export function validateBasicSettings(
   if (rawColor && !isCompletedColorKey(rawColor)) {
     return { ok: false, error: "完了の色が正しくありません" };
   }
-  const unknown = targetDistricts.filter((d) => !knownDistricts.includes(d));
-  if (unknown.length > 0) {
-    return {
-      ok: false,
-      error: `存在しない区割りが含まれています: ${unknown.join("、")}`,
-    };
-  }
-
   return {
     ok: true,
     value: {
@@ -96,7 +81,6 @@ export function validateBasicSettings(
       siteDescription,
       subtitle,
       features: normalizeFeatures(rawFeatures),
-      targetDistricts,
       completedColor: isCompletedColorKey(rawColor)
         ? rawColor
         : DEFAULT_COMPLETED_COLOR,

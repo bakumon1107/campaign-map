@@ -31,7 +31,10 @@ export default async function AdminLayout({
             基本設定
           </Link>
           <Link href="/admin/region" className="pb-2 hover:underline">
-            地域設定
+            地図の範囲
+          </Link>
+          <Link href="/admin/poster" className="pb-2 hover:underline">
+            ポスター掲示板マップ
           </Link>
         </nav>
       </div>

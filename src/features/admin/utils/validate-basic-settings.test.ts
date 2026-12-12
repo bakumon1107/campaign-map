@@ -6,8 +6,6 @@ function form(entries: [string, string][]): FormData {
   return fd;
 }
 
-const districts = ["A区", "B区"];
-
 describe("validateBasicSettings", () => {
   it("正しい入力を整形して返す", () => {
     const result = validateBasicSettings(
@@ -17,11 +15,8 @@ describe("validateBasicSettings", () => {
         ["subtitle", ""],
         ["features", "posting"],
         ["features", "poster"],
-        ["targetDistricts", "A区"],
-        ["targetDistricts", "A区"],
         ["completedColor", "sakura"],
       ]),
-      districts,
     );
     expect(result).toEqual({
       ok: true,
@@ -30,7 +25,6 @@ describe("validateBasicSettings", () => {
         siteDescription: "説明",
         subtitle: "",
         features: ["poster", "posting"],
-        targetDistricts: ["A区"],
         completedColor: "sakura",
       },
     });
@@ -42,7 +36,6 @@ describe("validateBasicSettings", () => {
         ["siteName", "x"],
         ["features", "poster"],
       ]),
-      districts,
     );
     expect(ok.ok && ok.value.completedColor).toBe("green");
 
@@ -52,13 +45,12 @@ describe("validateBasicSettings", () => {
         ["features", "poster"],
         ["completedColor", "rainbow"],
       ]),
-      districts,
     );
     expect(ng).toEqual({ ok: false, error: "完了の色が正しくありません" });
   });
 
   it("サイト名は必須", () => {
-    const r = validateBasicSettings(form([["features", "poster"]]), districts);
+    const r = validateBasicSettings(form([["features", "poster"]]));
     expect(r).toEqual({ ok: false, error: "サイト名を入力してください" });
   });
 
@@ -68,7 +60,6 @@ describe("validateBasicSettings", () => {
         ["siteName", "あ".repeat(101)],
         ["features", "poster"],
       ]),
-      districts,
     );
     expect(r.ok).toBe(false);
   });
@@ -79,31 +70,19 @@ describe("validateBasicSettings", () => {
         ["siteName", "x"],
         ["features", "unknown"],
       ]),
-      districts,
     );
     expect(r).toEqual({ ok: false, error: "使う機能を1つ以上選んでください" });
   });
 
-  it("存在しない区割りは受け付けない", () => {
+  it("対象の区割りは基本設定では扱わない（送られてきても結果に含めない）", () => {
     const r = validateBasicSettings(
       form([
         ["siteName", "x"],
         ["features", "poster"],
         ["targetDistricts", "Z区"],
       ]),
-      districts,
     );
-    expect(r.ok).toBe(false);
-  });
-
-  it("区割りが未選択なら空配列（全区割りが対象）", () => {
-    const r = validateBasicSettings(
-      form([
-        ["siteName", "x"],
-        ["features", "poster"],
-      ]),
-      districts,
-    );
-    expect(r.ok && r.value.targetDistricts).toEqual([]);
+    expect(r.ok).toBe(true);
+    expect(r.ok && "targetDistricts" in r.value).toBe(false);
   });
 });

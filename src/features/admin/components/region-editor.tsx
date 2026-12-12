@@ -2,6 +2,7 @@
 
 import { Plus, Search, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -117,6 +118,17 @@ export function RegionEditor({ region }: { region: SiteRegion | null }) {
 
   return (
     <div className="space-y-6">
+      <p className="rounded-md bg-muted p-3 text-sm">
+        ここで決めた範囲は、
+        <span className="font-semibold">
+          ポスター掲示板マップとポスティングマップの両方
+        </span>
+        に効きます（地図を開く位置・動かせる範囲・範囲の外のグレー表示）。ポスター掲示板マップに出す掲示板の絞り込みは
+        <Link href="/admin/poster" className="font-semibold underline">
+          「ポスター掲示板マップ」タブ
+        </Link>
+        の対象区割りで設定します。
+      </p>
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">市区町村を検索して追加</CardTitle>

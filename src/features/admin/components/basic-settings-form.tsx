@@ -28,11 +28,10 @@ const FEATURE_LABELS: Record<FeatureKey, string> = {
 
 interface Props {
   settings: SiteSettings;
-  /** 掲示板が登録されている全区割り */
-  districts: string[];
 }
 
-export function BasicSettingsForm({ settings, districts }: Props) {
+/** サイト全体（両方のマップ）に効く設定。ポスター掲示板マップだけの設定は PosterSettingsForm */
+export function BasicSettingsForm({ settings }: Props) {
   const [state, formAction, pending] = useActionState(
     updateBasicSettingsAction,
     null,
@@ -143,37 +142,6 @@ export function BasicSettingsForm({ settings, districts }: Props) {
               </label>
             ))}
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">
-            ポスター掲示板マップの対象区割り
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {districts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              掲示板データがまだ登録されていません
-            </p>
-          ) : (
-            districts.map((d) => (
-              <label key={d} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="targetDistricts"
-                  value={d}
-                  defaultChecked={settings.targetDistricts.includes(d)}
-                  className="h-4 w-4"
-                />
-                {d}
-              </label>
-            ))
-          )}
-          <p className="text-xs text-muted-foreground">
-            チェックした区割りの掲示板だけを表示・更新できます。1つもチェックしなければ、すべての区割りが対象になります
-          </p>
         </CardContent>
       </Card>
 
