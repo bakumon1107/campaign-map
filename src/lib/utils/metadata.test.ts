@@ -5,14 +5,40 @@ jest.mock("next/font/google", () => ({
   }),
 }));
 
-import {
+/**
+ * 既定値を確かめるため、サイト名などの環境変数を外した状態で読み込む。
+ * テストは開発用の .env も読むので、そのまま import するとローカルの設定次第で結果が変わる。
+ */
+function loadMetadataWithoutSiteEnv(): typeof import("./metadata") {
+  const savedEnv = process.env;
+  process.env = { ...savedEnv };
+  for (const key of [
+    "NEXT_PUBLIC_SITE_URL",
+    "NEXT_PUBLIC_SITE_NAME",
+    "NEXT_PUBLIC_SITE_DESCRIPTION",
+  ]) {
+    delete process.env[key];
+  }
+  let mod: typeof import("./metadata") | undefined;
+  try {
+    jest.isolateModules(() => {
+      mod = require("./metadata");
+    });
+  } finally {
+    process.env = savedEnv;
+  }
+  if (!mod) throw new Error("failed to load ./metadata");
+  return mod;
+}
+
+const {
   config,
   createDefaultMetadata,
   defaultUrl,
   generateRootMetadata,
   isValidImageUrl,
   sanitizeImageUrl,
-} from "./metadata";
+} = loadMetadataWithoutSiteEnv();
 
 describe("defaultUrl", () => {
   test("環境変数未設定時はlocalhost:3000がデフォルト", () => {
