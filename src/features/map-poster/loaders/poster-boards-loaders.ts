@@ -2,7 +2,6 @@
 
 import { createClient } from "@/lib/supabase/client";
 import {
-  checkBoardMissionCompleted as checkBoardMissionCompletedService,
   getArchivedPosterBoardStats as getArchivedPosterBoardStatsService,
   getArchivedPosterBoardSummary as getArchivedPosterBoardSummaryService,
   getArchivedPosterBoardsMinimal as getArchivedPosterBoardsMinimalService,
@@ -12,7 +11,6 @@ import {
   getPosterBoardSummaryByDistrict as getPosterBoardSummaryByDistrictService,
   getPosterBoardsMinimalByDistrict as getPosterBoardsMinimalByDistrictService,
   getPosterBoardsMinimal as getPosterBoardsMinimalService,
-  getPosterMissionId as getPosterMissionIdService,
 } from "../services/poster-boards";
 
 export async function getCurrentUserId(): Promise<string | null> {
@@ -40,17 +38,6 @@ export async function getArchivedPosterBoardsMinimal(
   prefecture: string,
 ) {
   return getArchivedPosterBoardsMinimalService(electionTerm, prefecture);
-}
-
-export async function getPosterMissionId() {
-  return getPosterMissionIdService();
-}
-
-export async function checkBoardMissionCompleted(
-  boardId: string,
-  userId: string,
-) {
-  return checkBoardMissionCompletedService(boardId, userId);
 }
 
 export async function getPosterBoardSummaryByDistrict() {

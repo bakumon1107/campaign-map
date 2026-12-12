@@ -68,7 +68,7 @@ export default async function DistrictPosterMapPage({
   ]);
 
   const userEditedBoardIds = user
-    ? await getUserEditedBoardIdsByDistrictAction(district, user.id)
+    ? await getUserEditedBoardIdsByDistrictAction(district)
     : [];
 
   return (

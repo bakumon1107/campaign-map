@@ -44,56 +44,6 @@ export async function getPosterBoardStatsAction(
   };
 }
 
-// ユーザーが最後に編集した掲示板IDを取得
-export async function getUserEditedBoardIdsAction(
-  prefecture: PrefectureName,
-  userId: string,
-): Promise<string[]> {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(cookieStore);
-
-  try {
-    // RPC関数を使用して効率的にデータを取得
-    const { data: editedBoards, error } = await supabase.rpc(
-      "get_user_edited_boards_by_prefecture",
-      {
-        target_prefecture: prefecture,
-        target_user_id: userId,
-      },
-    );
-
-    if (error) {
-      console.error("Error fetching user edited boards:", error);
-
-      // フォールバック: RPC関数が存在しない場合は、ビューから直接取得
-      const { data: viewData, error: viewError } = await supabase
-        .from("poster_board_latest_editors")
-        .select("board_id")
-        .eq("prefecture", prefecture)
-        .eq("last_editor_id", userId);
-
-      if (viewError) {
-        console.error("Error fetching from view:", viewError);
-        return [];
-      }
-
-      return (
-        viewData
-          ?.map((item) => item.board_id)
-          .filter((id): id is string => id !== null) || []
-      );
-    }
-
-    // RPC成功時は結果を返す
-    return (
-      editedBoards?.map((item: { board_id: string }) => item.board_id) || []
-    );
-  } catch (error) {
-    console.error("Error in getUserEditedBoardIdsAction:", error);
-    return [];
-  }
-}
-
 // 区割り別の統計情報を取得するServer Action
 export async function getPosterBoardStatsByDistrictAction(
   district: string,
@@ -112,15 +62,23 @@ export async function getPosterBoardStatsByDistrictAction(
   }
 }
 
-// ユーザーが最後に編集した掲示板IDを区割り別に取得
+/**
+ * ログイン中のユーザーが最後に編集した掲示板IDを区割り別に取得する。
+ * ユーザーはセッションから決める（他のメンバーが編集した掲示板を調べられないようにする）。
+ */
 export async function getUserEditedBoardIdsByDistrictAction(
   district: string,
-  userId: string,
 ): Promise<string[]> {
   const cookieStore = await cookies();
   const supabase = createServerClient(cookieStore);
 
   try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+    const userId = user.id;
+
     // 区割りでフィルタリングして取得
     const { data, error } = await supabase
       .from("poster_board_latest_editors")

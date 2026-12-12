@@ -8,7 +8,6 @@ import type { BBox } from "@/features/site-settings/types";
 import { isTargetDistrictIn } from "@/features/site-settings/utils/merge-settings";
 import { createAdminClient } from "@/lib/supabase/adminClient";
 import type { Database } from "@/lib/types/supabase";
-import { POSTER_MISSION_SLUG } from "../constants/poster-mission";
 import type {
   BoardStatus,
   PosterBoard,
@@ -25,63 +24,6 @@ import {
   countBoardsByStatus,
   createEmptyStatusCounts,
 } from "../utils/poster-stats";
-
-/**
- * ポスター貼りミッションのIDを取得
- */
-export async function getPosterMissionId(): Promise<string | null> {
-  const supabase = await createAdminClient();
-
-  const { data: mission, error } = await supabase
-    .from("missions")
-    .select("id")
-    .eq("slug", POSTER_MISSION_SLUG)
-    .single();
-
-  if (error) {
-    console.error("Error fetching poster mission:", error);
-    return null;
-  }
-
-  return mission?.id ?? null;
-}
-
-/**
- * 特定の掲示板でユーザーがミッション達成済みかチェック
- */
-export async function checkBoardMissionCompleted(
-  boardId: string,
-  userId: string,
-): Promise<boolean> {
-  const missionId = await getPosterMissionId();
-  if (!missionId) return false;
-
-  const supabase = await createAdminClient();
-
-  const { data: activities, error } = await supabase
-    .from("poster_activities")
-    .select(
-      `
-      id,
-      mission_artifacts!inner(
-        achievements!inner(
-          mission_id,
-          user_id
-        )
-      )
-    `,
-    )
-    .eq("board_id", boardId)
-    .eq("mission_artifacts.achievements.user_id", userId)
-    .eq("mission_artifacts.achievements.mission_id", missionId);
-
-  if (error) {
-    console.error("Error checking board mission completion:", error);
-    return false;
-  }
-
-  return (activities?.length ?? 0) > 0;
-}
 
 // 最小限のデータのみ取得（マップ表示用）- 区割り対応版
 export async function getPosterBoardsMinimalByDistrict(district: string) {

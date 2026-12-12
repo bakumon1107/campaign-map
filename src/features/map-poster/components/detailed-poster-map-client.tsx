@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArrowLeft, Copy, HelpCircle, MapPin } from "lucide-react";
+import { Archive, ArrowLeft, Copy, HelpCircle } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,12 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -256,10 +250,8 @@ export default function DetailedPosterMapClient({
 
         // 「自分が更新した掲示板」の表示・フィルター用IDを最新化する
         if (userId && isDistrict) {
-          const editedIds = await getUserEditedBoardIdsByDistrictAction(
-            prefecture,
-            userId,
-          );
+          const editedIds =
+            await getUserEditedBoardIdsByDistrictAction(prefecture);
           setUserEditedBoardIdsSet(new Set(editedIds));
         }
       }
@@ -284,13 +276,6 @@ export default function DetailedPosterMapClient({
     }
 
     if (!userId) {
-      // ログイン後に同じ掲示板を開き直せるよう覚えておく
-      try {
-        localStorage.setItem(PENDING_BOARD_ID_KEY, board.id);
-        localStorage.setItem(PENDING_BOARD_AREA_KEY, prefecture);
-      } catch {
-        // localStorage が使えなくてもログイン自体はできるので無視する
-      }
       setSelectedBoardForLogin(board);
       setIsLoginDialogOpen(true);
       return;
@@ -512,21 +497,25 @@ export default function DetailedPosterMapClient({
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
-              onClick={() => {
-                // ログインしない場合は、後で勝手にダイアログが開かないよう保存分を消す
-                try {
-                  localStorage.removeItem(PENDING_BOARD_ID_KEY);
-                  localStorage.removeItem(PENDING_BOARD_AREA_KEY);
-                } catch {
-                  // 無視
-                }
-                setIsLoginDialogOpen(false);
-              }}
+              onClick={() => setIsLoginDialogOpen(false)}
             >
               キャンセル
             </Button>
             <Button
               onClick={() => {
+                // ログイン後に同じ掲示板を開き直せるよう覚えておく。
+                // ログインを選んだときだけ保存し、閉じただけなら後で勝手に開かないようにする
+                if (selectedBoardForLogin) {
+                  try {
+                    localStorage.setItem(
+                      PENDING_BOARD_ID_KEY,
+                      selectedBoardForLogin.id,
+                    );
+                    localStorage.setItem(PENDING_BOARD_AREA_KEY, prefecture);
+                  } catch {
+                    // localStorage が使えなくてもログイン自体はできるので無視する
+                  }
+                }
                 const returnUrl = `${window.location.pathname}${window.location.search}`;
                 router.push(
                   `/sign-in?returnUrl=${encodeURIComponent(returnUrl)}`,
