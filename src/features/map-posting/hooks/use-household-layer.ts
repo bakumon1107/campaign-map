@@ -38,6 +38,14 @@ export type HouseholdLevel = "town" | "block";
 const HOUSEHOLD_PANE = "householdPane";
 const HOUSEHOLD_PANE_Z_INDEX = "350";
 
+/**
+ * 区画をまとめたレイヤー（L.GeoJSON / L.LayerGroup）。
+ * @types/leaflet と @types/geojson の版の違いで L.GeoJSON・L.LayerGroup が Layer に代入できないため、
+ * 地図への付け外し（Layer）と中の区画の出し入れ（LayerGroup の一部）に使う形として持つ。
+ */
+type HouseholdGroup = Layer &
+  Pick<LayerGroup, "hasLayer" | "addLayer" | "removeLayer">;
+
 interface HouseholdFeatureEntry {
   layer: Layer;
   category: HouseholdCategory;
@@ -123,14 +131,14 @@ export function useHouseholdLayer(
     regionBBox = null,
   }: UseHouseholdLayerOptions,
 ): HouseholdLayerStatus {
-  // L.GeoJSON は @types/leaflet と @types/geojson の版の違いで Layer に代入できないため、
-  // 付け外しと区画の出し入れにしか使わないこのレイヤーは LayerGroup として持つ
-  const townRef = useRef<LayerGroup | null>(null);
-  const townLoadingRef = useRef<Promise<LayerGroup | null> | null>(null);
+  const townRef = useRef<HouseholdGroup | null>(null);
+  const townLoadingRef = useRef<Promise<HouseholdGroup | null> | null>(null);
   /** 読み込んだ市区町村ごとの基本単位区をまとめて地図に載せるレイヤー */
-  const blockGroupRef = useRef<LayerGroup | null>(null);
-  const chunkLayersRef = useRef(new Map<string, LayerGroup>());
-  const chunkLoadingRef = useRef(new Map<string, Promise<LayerGroup | null>>());
+  const blockGroupRef = useRef<HouseholdGroup | null>(null);
+  const chunkLayersRef = useRef(new Map<string, HouseholdGroup>());
+  const chunkLoadingRef = useRef(
+    new Map<string, Promise<HouseholdGroup | null>>(),
+  );
   const indexRef = useRef<Promise<HouseholdBlockIndex | null> | null>(null);
   const entriesRef = useRef<HouseholdFeatureEntry[]>([]);
   // 読み込み完了時にも今の絞り込みを当てるため、最新の値を ref でも持つ
@@ -169,7 +177,7 @@ export function useHouseholdLayer(
 
   /** GeoJSON から区画のレイヤーを作る（対象地域の外の区画は作らない） */
   const buildLayer = useCallback(
-    async (data: unknown, attribution?: string): Promise<LayerGroup> => {
+    async (data: unknown, attribution?: string): Promise<HouseholdGroup> => {
       const L = (await import("leaflet")).default;
       if (map && !map.getPane(HOUSEHOLD_PANE)) {
         const pane = map.createPane(HOUSEHOLD_PANE);
@@ -197,7 +205,7 @@ export function useHouseholdLayer(
       const group = L.geoJSON(
         data as Parameters<typeof L.geoJSON>[0],
         options,
-      ) as unknown as LayerGroup;
+      ) as unknown as HouseholdGroup;
       const withGroup = entries.map((entry) => ({ ...entry, group }));
       applyHouseholdFilter(withGroup, hiddenRef.current);
       entriesRef.current.push(...withGroup);
@@ -206,7 +214,7 @@ export function useHouseholdLayer(
     [map, region],
   );
 
-  const loadTown = useCallback((): Promise<LayerGroup | null> => {
+  const loadTown = useCallback((): Promise<HouseholdGroup | null> => {
     if (townRef.current) return Promise.resolve(townRef.current);
     if (townLoadingRef.current) return townLoadingRef.current;
     if (!townUrl) return Promise.resolve(null);
@@ -243,7 +251,7 @@ export function useHouseholdLayer(
   }, [blockIndexUrl]);
 
   const loadChunk = useCallback(
-    (chunk: HouseholdBlockChunk): Promise<LayerGroup | null> => {
+    (chunk: HouseholdBlockChunk): Promise<HouseholdGroup | null> => {
       const cached = chunkLayersRef.current.get(chunk.file);
       if (cached) return Promise.resolve(cached);
       const pending = chunkLoadingRef.current.get(chunk.file);
@@ -301,7 +309,7 @@ export function useHouseholdLayer(
         if (cancelled) return true;
         blockGroupRef.current = L.layerGroup([], {
           attribution: HOUSEHOLD_LAYER_ATTRIBUTION,
-        } as L.LayerOptions);
+        } as L.LayerOptions) as unknown as HouseholdGroup;
       }
       const blockGroup = blockGroupRef.current;
       for (const layer of layers) {

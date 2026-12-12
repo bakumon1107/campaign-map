@@ -168,7 +168,7 @@ async function main() {
         rmSync(join(outPath, name));
       }
     }
-    for (const [file, collection] of files) {
+    for (const [file, collection] of Array.from(files)) {
       writeFileSync(join(outPath, file), JSON.stringify(collection));
     }
     writeFileSync(

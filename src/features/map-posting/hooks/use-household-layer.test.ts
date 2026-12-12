@@ -1,6 +1,7 @@
 import type { Layer } from "leaflet";
 import { HOUSEHOLD_BLOCK_MIN_ZOOM } from "../constants/households";
 import type { HouseholdBlockChunk } from "../types/posting-types";
+import type { HouseholdCategory } from "../utils/household-density";
 import {
   applyHouseholdFilter,
   getHouseholdLevel,
@@ -31,10 +32,10 @@ describe("applyHouseholdFilter", () => {
       { layer: c, category: 3, group },
     ];
 
-    applyHouseholdFilter(entries, new Set([0, "empty"]));
-    expect([...present]).toEqual([c]);
+    applyHouseholdFilter(entries, new Set<HouseholdCategory>([0, "empty"]));
+    expect(Array.from(present)).toEqual([c]);
 
-    applyHouseholdFilter(entries, new Set(["empty"]));
+    applyHouseholdFilter(entries, new Set<HouseholdCategory>(["empty"]));
     expect(present.has(a)).toBe(true);
     expect(present.has(b)).toBe(false);
   });
