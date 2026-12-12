@@ -1,4 +1,3 @@
-import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/common/navbar";
 import { getCompletedColor } from "@/config/status-colors";
 import { getSiteSettings } from "@/features/site-settings/services/site-settings";
@@ -89,17 +88,11 @@ export default async function RootLayout({
             </Script>
           </>
         )}
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <Navbar />
-          <main className="flex flex-col items-center mt-8">{children}</main>
-          <Footer />
-          <Toaster />
-        </ThemeProvider>
+        {/* ダークモードは提供していないため、テーマ切替（next-themes）は使わない */}
+        <Navbar />
+        <main className="flex flex-col items-center mt-8">{children}</main>
+        <Footer />
+        <Toaster />
       </body>
     </html>
   );
