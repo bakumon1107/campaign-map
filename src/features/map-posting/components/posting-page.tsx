@@ -39,6 +39,7 @@ import type {
   PostingPageClientProps,
   TextCoordinates,
 } from "../types/posting-types";
+import { unwrapActionResult } from "../utils/action-result";
 import {
   countStatusesFromMarkers,
   createClusterIcon,
@@ -403,11 +404,16 @@ export default function PostingPageClient({
               const layerToRemove = e.layer;
               setTimeout(() => mapInstance.removeLayer(layerToRemove), 0);
             }
+            // 作成直後から入力できるので、保存を待たずに入力の検知を始める
+            // （ポリゴンには付けない。付けると文字の表示切り替えでポリゴンが地図に直接出てしまう）
+            attachTextEvents(e.layer);
           }
 
           let saved: Awaited<ReturnType<typeof saveOrUpdateLayer>>;
           try {
-            saved = await saveOrUpdateLayer(e.layer);
+            const pendingSave = saveOrUpdateLayer(e.layer);
+            e.layer._pendingSave = pendingSave;
+            saved = await pendingSave;
           } catch (error) {
             // 保存できなかった図形を地図に残すと、保存済みに見えてしまうので消す
             console.error("Failed to save shape:", error);
@@ -419,8 +425,9 @@ export default function PostingPageClient({
                 : "保存できませんでした",
             );
             return;
+          } finally {
+            e.layer._pendingSave = undefined;
           }
-          attachTextEvents(e.layer);
 
           // For polygon shapes, track and attach click event
           if (shapeName !== "Text" && saved?.id) {
@@ -514,9 +521,17 @@ export default function PostingPageClient({
             try {
               await handleDeleteShape(sid, { layer });
             } catch (error) {
-              // Geoman は先に地図から消しているので、削除できなかったら元に戻す
+              // Geoman は先に地図から消しているので、削除できなかったら元に戻す。
+              // 入れ物（L.geoJSON）が今は地図に出ていない（引いて見ている）ときは、入れ物を出したときに戻る
               console.error("Failed to delete shape:", error);
-              layer.addTo(mapInstance);
+              const container = polygonLayersRef.current.get(sid);
+              if (
+                !container ||
+                container === layer ||
+                mapInstance.hasLayer(container)
+              ) {
+                layer.addTo(mapInstance);
+              }
               toast.error(
                 error instanceof Error
                   ? `削除できませんでした: ${error.message}`
@@ -783,13 +798,17 @@ export default function PostingPageClient({
     shapeId: string,
     options?: { layer?: Layer },
   ): Promise<void> {
-    await deleteMapShape(shapeId);
+    unwrapActionResult(await deleteMapShape(shapeId));
 
-    // 地図とレイヤーグループの両方から外す（グループに残ると、表示の切り替えで復活する）
-    const layer = options?.layer || polygonLayersRef.current.get(shapeId);
-    if (layer && mapInstance) {
-      mapInstance.removeLayer(layer);
-      polygonLayerGroupRef.current?.removeLayer(layer);
+    // 地図とレイヤーグループの両方から外す（グループに残ると、表示の切り替えで復活する）。
+    // 読み込んだ図形は L.geoJSON の入れ物に入っていて、削除ツールが渡すのは中のポリゴンなので、
+    // 渡されたレイヤーと、記録している入れ物の両方を外す
+    const tracked = polygonLayersRef.current.get(shapeId);
+    for (const layer of [options?.layer, tracked]) {
+      if (layer && mapInstance) {
+        mapInstance.removeLayer(layer);
+        polygonLayerGroupRef.current?.removeLayer(layer);
+      }
     }
 
     // 引いたときに出すクラスタのマーカーも外す
@@ -829,11 +848,17 @@ export default function PostingPageClient({
       layer._textDirty = true;
     });
 
-    layer.on("pm:textblur", () => {
-      if (layer._textDirty) {
-        layer._textDirty = false;
-        if (autoSave) saveLayerChange(layer);
+    layer.on("pm:textblur", async () => {
+      if (!layer._textDirty) return;
+      // 作成直後の保存がまだ終わっていなければ、終わって図形IDが決まってから更新する
+      // （待たずに保存すると、IDがないので同じ文字の図形がもう1つ作られてしまう）
+      if (layer._pendingSave) {
+        await layer._pendingSave.catch(() => undefined);
+        // 最初の保存に失敗した図形は地図から消しているので、保存しない
+        if (!getShapeId(layer)) return;
       }
+      layer._textDirty = false;
+      if (autoSave) saveLayerChange(layer);
     });
   }
 
@@ -871,13 +896,15 @@ export default function PostingPageClient({
     const shapeData = extractShapeData(layer);
     const sid = getShapeId(layer);
     if (sid) {
-      await updateMapShape(sid, {
-        coordinates: shapeData.coordinates,
-        properties: shapeData.properties,
-      });
+      unwrapActionResult(
+        await updateMapShape(sid, {
+          coordinates: shapeData.coordinates,
+          properties: shapeData.properties,
+        }),
+      );
       return undefined;
     }
-    const saved = await saveMapShape(shapeData);
+    const saved = unwrapActionResult(await saveMapShape(shapeData));
     propagateShapeId(layer, saved.id);
     return saved;
   }
