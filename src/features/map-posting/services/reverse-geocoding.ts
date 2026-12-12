@@ -9,6 +9,7 @@
 
 import { buildAddressFromGeocode } from "@/features/map-posting/utils/address-utils";
 import {
+  NOMINATIM_MAX_QUEUE_MS,
   NOMINATIM_TIMEOUT_MS,
   NOMINATIM_USER_AGENT,
   waitForNominatim,
@@ -45,10 +46,22 @@ interface NominatimResponse {
 
 const NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/reverse";
 
+const NO_ADDRESS: ReverseGeocodingResult = {
+  prefecture: null,
+  city: null,
+  address: null,
+  postcode: null,
+};
+
+/**
+ * 座標から住所を引く。
+ * 住所がない場所（海上など）は全項目 null の結果を、混雑・タイムアウト・通信エラーなどで
+ * 引けなかったときは null を返す（呼び出し側で、既に保存されている住所を消さないようにするため）。
+ */
 export async function reverseGeocode(
   lat: number,
   lng: number,
-): Promise<ReverseGeocodingResult> {
+): Promise<ReverseGeocodingResult | null> {
   try {
     const url = new URL(NOMINATIM_BASE_URL);
     url.searchParams.set("lat", lat.toString());
@@ -57,35 +70,34 @@ export async function reverseGeocode(
     url.searchParams.set("addressdetails", "1");
     url.searchParams.set("accept-language", "ja"); // 日本語で結果取得
 
-    await waitForNominatim();
+    // 混んでいるときは住所を諦めて、図形の保存を先に済ませる
+    if (!(await waitForNominatim(NOMINATIM_MAX_QUEUE_MS))) {
+      console.warn("Reverse geocoding skipped: Nominatim queue is full");
+      return null;
+    }
     const response = await fetch(url.toString(), {
       headers: {
         "User-Agent": NOMINATIM_USER_AGENT,
       },
-      // 応答が遅くても図形の保存を長く止めない（失敗時は住所なしで保存する）
+      // 応答が遅くても図形の保存を長く止めない
       signal: AbortSignal.timeout(NOMINATIM_TIMEOUT_MS),
     });
 
     if (!response.ok) {
       console.error(`Nominatim API error: ${response.status}`);
-      return { prefecture: null, city: null, address: null, postcode: null };
+      return null;
     }
 
     const data: NominatimResponse = await response.json();
 
-    if (data.error) {
-      console.error(`Nominatim error: ${data.error}`);
-      return { prefecture: null, city: null, address: null, postcode: null };
+    // "Unable to geocode" など、その場所に住所がないという応答
+    if (data.error || !data.address) {
+      return NO_ADDRESS;
     }
 
-    const addr = data.address;
-    if (!addr) {
-      return { prefecture: null, city: null, address: null, postcode: null };
-    }
-
-    return buildAddressFromGeocode(addr);
+    return buildAddressFromGeocode(data.address);
   } catch (error) {
     console.error("Reverse geocoding failed:", error);
-    return { prefecture: null, city: null, address: null, postcode: null };
+    return null;
   }
 }
