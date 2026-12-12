@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/adminClient";
+import { getAuth } from "@/lib/supabase/client";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/types/supabase";
 import {
@@ -73,9 +74,10 @@ export async function getUserEditedBoardIdsByDistrictAction(
   const supabase = createServerClient(cookieStore);
 
   try {
+    // 認証はプロジェクト共通の @/lib/supabase/client を使う
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await getAuth().getUser();
     if (!user) return [];
     const userId = user.id;
 

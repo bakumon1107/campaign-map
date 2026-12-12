@@ -34,7 +34,8 @@ describe("posting_shapes テーブルのRLSテスト", () => {
       .insert({
         slug: `rls-test-${crypto.randomUUID()}`,
         title: "RLSテスト",
-        is_active: true,
+        // 有効にすると他の有効なイベントが自動で終了するため、テスト用は無効のまま作る
+        is_active: false,
       })
       .select()
       .single();
