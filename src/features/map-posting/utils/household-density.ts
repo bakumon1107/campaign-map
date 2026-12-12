@@ -24,6 +24,21 @@ export function getDensityClass(density: number | null): number | null {
   return index < 0 ? HOUSEHOLD_DENSITY_BREAKS.length : index;
 }
 
+/**
+ * 表示の絞り込みに使う区画の区分。
+ * 数値は世帯密度の段階（getDensityClass）、"empty" は世帯のない区画、"nodata" は秘匿・対応なし。
+ */
+export type HouseholdCategory = number | "empty" | "nodata";
+
+export function getHouseholdCategory(
+  props: HouseholdAreaProperties | undefined,
+): HouseholdCategory {
+  const households = props?.households ?? null;
+  if (households === 0) return "empty";
+  if (households === null) return "nodata";
+  return getDensityClass(props?.density ?? null) ?? "nodata";
+}
+
 export function getDensityColor(density: number | null): string {
   const densityClass = getDensityClass(density);
   return densityClass === null

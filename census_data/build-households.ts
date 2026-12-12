@@ -14,17 +14,28 @@
  *     --cities 40131,40132,...
  *
  *   [--out <出力先>] [--simplify 30%]
+ *
+ * 町丁は1つの GeoJSON に、基本単位区は出力先フォルダに市区町村ごとの GeoJSON と目次（index.json）を書く。
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { applyCommands } from "mapshaper";
+import { HOUSEHOLDS_BLOCKS_INDEX_FILE } from "../src/features/map-posting/constants/households";
+import { isPolygonLike } from "../src/features/site-settings/utils/region-geometry";
 import {
   type HouseholdRow,
   parseBlockHouseholdCsv,
   parseHouseholdCsv,
 } from "./households-csv";
 import { type BoundaryFeature, joinHouseholds } from "./join-households";
+import { type BlockFeature, splitBlocksByCity } from "./split-blocks";
 
 type Level = "town" | "block";
 
@@ -46,7 +57,8 @@ const LEVELS: Record<
   },
   block: {
     label: "基本単位区",
-    defaultOut: "census_data/output/households-blocks.geojson",
+    // フォルダ。市区町村ごとのファイルと目次を書く
+    defaultOut: "census_data/output/households-blocks",
     parse: parseBlockHouseholdCsv,
     keyExpression: "PREF + CITY + K_AREA",
   },
@@ -141,11 +153,38 @@ async function main() {
   const result = joinHouseholds(boundaries, rows, cityCodes);
 
   const outPath = values.out ?? config.defaultOut;
-  mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(
-    outPath,
-    JSON.stringify({ type: "FeatureCollection", features: result.features }),
-  );
+  if (level === "block") {
+    const blockFeatures = result.features.filter((f) =>
+      isPolygonLike(f.geometry),
+    ) as BlockFeature[];
+    const { index, files } = splitBlocksByCity(blockFeatures);
+    mkdirSync(outPath, { recursive: true });
+    // 前回の出力（対象から外した市区町村のファイル）が残らないよう、このスクリプトが書く名前のファイルだけ消す
+    for (const name of readdirSync(outPath)) {
+      if (
+        /^\d{5}\.geojson$/.test(name) ||
+        name === HOUSEHOLDS_BLOCKS_INDEX_FILE
+      ) {
+        rmSync(join(outPath, name));
+      }
+    }
+    for (const [file, collection] of files) {
+      writeFileSync(join(outPath, file), JSON.stringify(collection));
+    }
+    writeFileSync(
+      join(outPath, HOUSEHOLDS_BLOCKS_INDEX_FILE),
+      JSON.stringify(index),
+    );
+    for (const chunk of index.chunks) {
+      console.log(`  ${chunk.file}: ${chunk.count}件`);
+    }
+  } else {
+    mkdirSync(dirname(outPath), { recursive: true });
+    writeFileSync(
+      outPath,
+      JSON.stringify({ type: "FeatureCollection", features: result.features }),
+    );
+  }
 
   const sum = (list: Array<{ households: number | null }>) =>
     list.reduce((s, r) => s + (r.households ?? 0), 0);

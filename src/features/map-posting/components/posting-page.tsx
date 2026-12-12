@@ -45,6 +45,7 @@ import {
   createMarkerIcon,
 } from "../utils/cluster-icon";
 import { updateDisplayModeByArea } from "../utils/display-mode";
+import type { HouseholdCategory } from "../utils/household-density";
 import { createPostingLabelIcon } from "../utils/posting-label";
 import { applyStatusStyle, getShapeId } from "../utils/shape-layer-utils";
 import { PostingControlPanel } from "./posting-control-panel";
@@ -134,11 +135,24 @@ export default function PostingPageClient({
   const showOnlyMineRef = useRef(showOnlyMine);
   // 国勢調査の世帯密度レイヤー
   const [showHouseholds, setShowHouseholds] = useState(false);
-  const householdStatus = useHouseholdLayer(
-    mapInstance,
-    householdsDataUrls,
-    showHouseholds,
-  );
+  // 凡例でチェックを外した区分（世帯密度の段階・世帯なし・データなし）
+  const [hiddenHouseholdCategories, setHiddenHouseholdCategories] = useState<
+    ReadonlySet<HouseholdCategory>
+  >(() => new Set());
+  const toggleHouseholdCategory = (category: HouseholdCategory) => {
+    setHiddenHouseholdCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(category)) next.delete(category);
+      else next.add(category);
+      return next;
+    });
+  };
+  const householdStatus = useHouseholdLayer(mapInstance, householdsDataUrls, {
+    visible: showHouseholds,
+    hiddenCategories: hiddenHouseholdCategories,
+    // 対象地域が設定されていれば、その範囲の区画だけを読み込んで出す
+    regionBBox: region?.bbox ?? null,
+  });
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -995,6 +1009,8 @@ export default function PostingPageClient({
         showHouseholds={showHouseholds}
         onShowHouseholdsChange={setShowHouseholds}
         householdStatus={householdStatus}
+        hiddenHouseholdCategories={hiddenHouseholdCategories}
+        onToggleHouseholdCategory={toggleHouseholdCategory}
       />
 
       <style jsx global>{`

@@ -1,13 +1,64 @@
 import {
+  bboxIntersects,
   bboxToLatLngBounds,
   buildOutsideMaskLatLngs,
   combineToMultiPolygon,
   computeBBox,
+  computeGeometryBBox,
   countPoints,
   expandBBox,
   isPointInBBox,
   isPolygonLike,
 } from "./region-geometry";
+
+describe("bboxIntersects / computeGeometryBBox", () => {
+  it("重なる・接する範囲は true、離れた範囲は false", () => {
+    expect(bboxIntersects([0, 0, 2, 2], [1, 1, 3, 3])).toBe(true);
+    expect(bboxIntersects([0, 0, 1, 1], [1, 1, 2, 2])).toBe(true);
+    expect(bboxIntersects([0, 0, 1, 1], [0, 0.5, 0.5, 0.6])).toBe(true);
+    expect(bboxIntersects([0, 0, 1, 1], [2, 0, 3, 1])).toBe(false);
+    expect(bboxIntersects([0, 0, 1, 1], [0, 2, 1, 3])).toBe(false);
+  });
+
+  it("Polygon と MultiPolygon の範囲", () => {
+    expect(
+      computeGeometryBBox({
+        type: "Polygon",
+        coordinates: [
+          [
+            [1, 2],
+            [3, 2],
+            [3, 5],
+            [1, 2],
+          ],
+        ],
+      }),
+    ).toEqual([1, 2, 3, 5]);
+    expect(
+      computeGeometryBBox({
+        type: "MultiPolygon",
+        coordinates: [
+          [
+            [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 0],
+            ],
+          ],
+          [
+            [
+              [5, 5],
+              [6, 5],
+              [6, 7],
+              [5, 5],
+            ],
+          ],
+        ],
+      }),
+    ).toEqual([0, 0, 6, 7]);
+  });
+});
 
 const ring = (x: number, y: number) => [
   [x, y],

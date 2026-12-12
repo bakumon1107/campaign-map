@@ -84,10 +84,27 @@ export interface PostingPageClientProps {
   householdsDataUrls?: HouseholdsDataUrls | null;
 }
 
-/** 世帯密度レイヤーのデータURL（町丁単位と基本単位区単位） */
+/** 世帯密度レイヤーのデータURL */
 export interface HouseholdsDataUrls {
+  /** 町丁単位の GeoJSON */
   town: string;
-  block: string;
+  /** 基本単位区の目次（HouseholdBlockIndex）。各ファイルはこのURLからの相対パス */
+  blockIndex: string;
+}
+
+/** 基本単位区の市区町村ごとのファイル1つ分 */
+export interface HouseholdBlockChunk {
+  /** 市区町村コード（5桁） */
+  city: string;
+  /** 目次からの相対パス */
+  file: string;
+  /** ファイル内の区画すべてを囲む範囲 */
+  bbox: BBox;
+  count: number;
+}
+
+export interface HouseholdBlockIndex {
+  chunks: HouseholdBlockChunk[];
 }
 
 // === Leaflet and Geoman Types ===

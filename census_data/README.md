@@ -30,7 +30,7 @@ pnpm census:build -- --level town \
   --shp census_data/raw/r2ka40.shp \
   --cities 40131,40132,40133,40134,40135,40136,40137
 
-# 基本単位区単位 → census_data/output/households-blocks.geojson
+# 基本単位区単位 → census_data/output/households-blocks/（市区町村ごとのファイルと目次 index.json）
 pnpm census:build -- --level block \
   --csv census_data/raw/<基本単位区の世帯数CSV> \
   --shp census_data/raw/r2kb40131.shp --shp census_data/raw/r2kb40132.shp ... \
@@ -39,6 +39,8 @@ pnpm census:build -- --level block \
 
 - `--cities` は対象の市区町村コード（5桁）をカンマ区切りで指定します。政令市は区ごとのコードです。
 - `--shp` は複数指定できます（基本単位区の境界は市区町村ごとのファイルのため）。
+- 基本単位区は数が多いので、市区町村ごとのファイルに分けて出力します。地図では、管理画面で設定した対象地域と
+  今見ている範囲の両方にかかる市区町村のファイルだけを読み込みます（町丁も対象地域の範囲の区画だけを出します）。
 - 図形は mapshaper で隣接する区画の境界を保ったまま簡略化します（既定 `--simplify 30%`）。
 - 終わると、地図に載った世帯の割合と、世帯数と境界が対応しなかった区画が表示されます。
   境界の年と世帯数の年が違うと、区画の新設・分割で対応しないものが出ます。
@@ -53,6 +55,7 @@ pnpm census:upload -- --level block
 
 `.env` / `.env.local` の `NEXT_PUBLIC_SUPABASE_URL` と `SUPABASE_SERVICE_ROLE_KEY` を使います。
 本番に上げるときは、本番の値を環境変数で渡してください。
+基本単位区は市区町村ごとのファイルを `households-blocks/` に上げ、最後に目次を上げます。
 基本単位区のファイルを置かなければ、どのズームでも町丁単位で表示します。
 
 ## 4. レイヤーを有効にする

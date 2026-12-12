@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import {
   HOUSEHOLD_EMPTY_OUTLINE_COLOR,
@@ -11,7 +11,10 @@ import {
 import type { HouseholdLayerStatus } from "../hooks/use-household-layer";
 import { getAllEvents } from "../loaders/posting-events-loaders";
 import type { PostingEvent } from "../services/posting-events";
-import { getDensityLegend } from "../utils/household-density";
+import {
+  getDensityLegend,
+  type HouseholdCategory,
+} from "../utils/household-density";
 
 interface PostingControlPanelProps {
   eventId: string;
@@ -25,9 +28,18 @@ interface PostingControlPanelProps {
   showHouseholds?: boolean;
   onShowHouseholdsChange?: (value: boolean) => void;
   householdStatus?: HouseholdLayerStatus;
+  /** 凡例でチェックを外した区分 */
+  hiddenHouseholdCategories?: ReadonlySet<HouseholdCategory>;
+  onToggleHouseholdCategory?: (category: HouseholdCategory) => void;
 }
 
-function HouseholdLegend() {
+function HouseholdLegend({
+  hidden,
+  onToggle,
+}: {
+  hidden: ReadonlySet<HouseholdCategory>;
+  onToggle?: (category: HouseholdCategory) => void;
+}) {
   const swatch = (color: string, opacity = 0.75) => (
     <span
       aria-hidden="true"
@@ -41,19 +53,54 @@ function HouseholdLegend() {
       }}
     />
   );
+  // 各区分はチェックで表示・非表示を切り替えられる
+  const row = (
+    category: HouseholdCategory,
+    marker: ReactNode,
+    label: string,
+  ) => {
+    const shown = !hidden.has(category);
+    return (
+      <label
+        key={String(category)}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "6px",
+          cursor: "pointer",
+          color: shown ? "#444" : "#9ca3af",
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={shown}
+          onChange={() => onToggle?.(category)}
+          style={{ cursor: "pointer", margin: 0 }}
+        />
+        <span style={{ opacity: shown ? 1 : 0.35, display: "inline-flex" }}>
+          {marker}
+        </span>
+        <span>{label}</span>
+      </label>
+    );
+  };
   return (
-    <div style={{ fontSize: "11px", color: "#444", paddingLeft: "20px" }}>
-      <div style={{ marginBottom: "2px" }}>世帯/km²</div>
-      {getDensityLegend().map(({ label, color }) => (
-        <div
-          key={label}
-          style={{ display: "flex", alignItems: "center", gap: "6px" }}
-        >
-          {swatch(color)}
-          <span>{label}</span>
-        </div>
-      ))}
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+    <div
+      style={{
+        fontSize: "11px",
+        color: "#444",
+        paddingLeft: "20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "2px",
+      }}
+    >
+      <div>世帯/km²（チェックした区分だけ表示）</div>
+      {getDensityLegend().map(({ label, color }, i) =>
+        row(i, swatch(color), label),
+      )}
+      {row(
+        "empty",
         <span
           aria-hidden="true"
           style={{
@@ -63,13 +110,10 @@ function HouseholdLegend() {
             borderRadius: "2px",
             border: `1px solid ${HOUSEHOLD_EMPTY_OUTLINE_COLOR}`,
           }}
-        />
-        <span>世帯なし</span>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        {swatch(HOUSEHOLD_NO_DATA_COLOR, 0.4)}
-        <span>データなし</span>
-      </div>
+        />,
+        "世帯なし",
+      )}
+      {row("nodata", swatch(HOUSEHOLD_NO_DATA_COLOR, 0.4), "データなし")}
       <div style={{ marginTop: "2px", color: "#666" }}>
         寄せると街区ごとに表示
       </div>
@@ -88,6 +132,8 @@ export function PostingControlPanel({
   showHouseholds = false,
   onShowHouseholdsChange,
   householdStatus = "idle",
+  hiddenHouseholdCategories = new Set(),
+  onToggleHouseholdCategory,
 }: PostingControlPanelProps) {
   const router = useRouter();
   const [events, setEvents] = useState<PostingEvent[]>([]);
@@ -328,7 +374,12 @@ export function PostingControlPanel({
             </div>
           )}
           {/* 寄せて街区のデータを読み込んでいる間も、表示中の町丁の凡例は出しておく */}
-          {showHouseholds && householdStatus !== "error" && <HouseholdLegend />}
+          {showHouseholds && householdStatus !== "error" && (
+            <HouseholdLegend
+              hidden={hiddenHouseholdCategories}
+              onToggle={onToggleHouseholdCategory}
+            />
+          )}
         </>
       )}
     </div>

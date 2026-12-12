@@ -2,8 +2,13 @@
 export const HOUSEHOLDS_BUCKET = "census";
 /** 町丁単位（地図を引いて見るとき） */
 export const HOUSEHOLDS_OBJECT_PATH = "households.geojson";
-/** 基本単位区（街区に近い単位）。寄せて見るとき */
-export const HOUSEHOLDS_BLOCKS_OBJECT_PATH = "households-blocks.geojson";
+/**
+ * 基本単位区（街区に近い単位）。寄せて見るとき。
+ * 量が多いので市区町村ごとのファイルに分け、目次（index.json）に各ファイルの範囲を載せる。
+ * 画面では対象地域と今見ている範囲にかかるファイルだけを読み込む。
+ */
+export const HOUSEHOLDS_BLOCKS_DIR = "households-blocks";
+export const HOUSEHOLDS_BLOCKS_INDEX_FILE = "index.json";
 
 /** このズーム以上で基本単位区に切り替える（それ未満は町丁） */
 export const HOUSEHOLD_BLOCK_MIN_ZOOM = 14;

@@ -120,6 +120,16 @@ export function isPointInBBox(lat: number, lng: number, bbox: BBox): boolean {
   return lng >= minLng && lng <= maxLng && lat >= minLat && lat <= maxLat;
 }
 
+/** 2つの範囲が重なるか（辺が接するだけでも重なりとみなす） */
+export function bboxIntersects(a: BBox, b: BBox): boolean {
+  return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+}
+
+/** Polygon / MultiPolygon の範囲 */
+export function computeGeometryBBox(geometry: PolygonLike): BBox {
+  return computeBBox(combineToMultiPolygon([geometry]));
+}
+
 /**
  * 地域の外側を塗るためのポリゴン（Leaflet の [lat, lng] 形式）。
  * 外周は地域を大きく囲む矩形、各地域ポリゴンの外周を穴にする。

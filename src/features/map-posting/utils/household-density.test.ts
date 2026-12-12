@@ -7,9 +7,35 @@ import {
   getDensityClass,
   getDensityColor,
   getDensityLegend,
+  getHouseholdCategory,
   getHouseholdStyle,
   type HouseholdAreaProperties,
 } from "./household-density";
+
+describe("getHouseholdCategory", () => {
+  const props = (
+    households: number | null,
+    density: number | null,
+  ): HouseholdAreaProperties => ({
+    code: "x",
+    name: "x",
+    households,
+    areaM2: 1,
+    density,
+  });
+
+  it("世帯のある区画は密度の段階", () => {
+    expect(getHouseholdCategory(props(10, 500))).toBe(0);
+    expect(getHouseholdCategory(props(10, 12000))).toBe(4);
+  });
+
+  it("世帯なしは empty、秘匿・対応なしや密度不明は nodata", () => {
+    expect(getHouseholdCategory(props(0, 0))).toBe("empty");
+    expect(getHouseholdCategory(props(null, null))).toBe("nodata");
+    expect(getHouseholdCategory(props(5, null))).toBe("nodata");
+    expect(getHouseholdCategory(undefined)).toBe("nodata");
+  });
+});
 
 const area = (
   households: number | null,
