@@ -75,28 +75,20 @@ describe("public_user_profiles テーブルのRLSテスト", () => {
     expect(data).toBeNull();
   });
 
-  test("認証されたユーザーは自分自身のpublic_user_profilesレコードを更新できる", async () => {
-    const newName = "Updated Public Profile Name";
-
-    // ユーザー1が自分のデータを更新
-    const { data: updateData, error: updateError } = await user1.client
+  test("認証されたユーザーも自分の表示名を公開キーで直接変えられない", async () => {
+    // 表示名は更新履歴に出るため、API から直接変えて他のメンバーになりすませないようにしている
+    await user1.client
       .from("public_user_profiles")
-      .update({ name: newName })
-      .eq("id", user1.user.userId)
-      .select()
-      .single();
+      .update({ name: "なりすまし" })
+      .eq("id", user1.user.userId);
 
-    expect(updateError).toBeNull();
-    expect(updateData?.name).toBe(newName);
-
-    // 更新が反映されたか確認
-    const { data: checkData } = await user1.client
+    const { data: checkData } = await adminClient
       .from("public_user_profiles")
       .select("name")
       .eq("id", user1.user.userId)
       .single();
 
-    expect(checkData?.name).toBe(newName);
+    expect(checkData?.name).toBe("テストユーザー");
   });
 
   test("認証されたユーザーは他のユーザーのpublic_user_profilesレコードを更新できない", async () => {

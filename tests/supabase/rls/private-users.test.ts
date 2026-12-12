@@ -51,28 +51,20 @@ describe("private_users テーブルのRLSテスト", () => {
     expect(otherUserData).toBeNull();
   });
 
-  test("認証されたユーザーは自分自身のprivate_usersレコードを更新できる", async () => {
-    const newPostcode = "1234567";
-
-    // ユーザー1が自分のデータを更新
-    const { data: updateData, error: updateError } = await user1.client
+  test("認証されたユーザーも自分のprivate_usersレコードを公開キーで直接更新できない", async () => {
+    // メンバー情報は管理者が service_role で登録・更新する
+    await user1.client
       .from("private_users")
-      .update({ postcode: newPostcode })
-      .eq("id", user1.user.userId)
-      .select()
-      .single();
+      .update({ postcode: "1234567" })
+      .eq("id", user1.user.userId);
 
-    expect(updateError).toBeNull();
-    expect(updateData?.postcode).toBe(newPostcode);
-
-    // 更新が反映されたか確認
-    const { data: checkData } = await user1.client
+    const { data: checkData } = await adminClient
       .from("private_users")
       .select("postcode")
       .eq("id", user1.user.userId)
       .single();
 
-    expect(checkData?.postcode).toBe(newPostcode);
+    expect(checkData?.postcode).toBe("1000001");
   });
 
   test("認証されたユーザーは他のユーザーのprivate_usersレコードを更新できない", async () => {
