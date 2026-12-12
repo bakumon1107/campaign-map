@@ -80,6 +80,14 @@ export interface PostingPageClientProps {
   region?: SiteRegion | null;
   /** ポスター掲示板（対象区割り）が収まる範囲。あれば開いたときにこの範囲を表示する */
   initialBBox?: BBox | null;
+  /** 世帯密度レイヤーのデータURL。null ならレイヤーを出さない */
+  householdsDataUrls?: HouseholdsDataUrls | null;
+}
+
+/** 世帯密度レイヤーのデータURL（町丁単位と基本単位区単位） */
+export interface HouseholdsDataUrls {
+  town: string;
+  block: string;
 }
 
 // === Leaflet and Geoman Types ===

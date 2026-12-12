@@ -28,6 +28,7 @@ import {
   postingStatusConfig,
   postingStatusLabels,
 } from "../config/status-config";
+import { useHouseholdLayer } from "../hooks/use-household-layer";
 import { loadShapes as loadMapShapes } from "../loaders/posting-shapes-loaders";
 import type {
   GeomanEvent,
@@ -61,6 +62,7 @@ export default function PostingPageClient({
   isEventActive,
   region = null,
   initialBBox = null,
+  householdsDataUrls = null,
 }: PostingPageClientProps) {
   const [mapInstance, setMapInstance] = useState<LeafletMap | null>(null);
 
@@ -130,6 +132,13 @@ export default function PostingPageClient({
   const [showOnlyMine, setShowOnlyMine] = useState(false);
   // Ref to track showOnlyMine for use in event handlers
   const showOnlyMineRef = useRef(showOnlyMine);
+  // 国勢調査の世帯密度レイヤー
+  const [showHouseholds, setShowHouseholds] = useState(false);
+  const householdStatus = useHouseholdLayer(
+    mapInstance,
+    householdsDataUrls,
+    showHouseholds,
+  );
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -982,6 +991,10 @@ export default function PostingPageClient({
         totalPostingCount={totalPostingCount}
         showOnlyMine={showOnlyMine}
         onShowOnlyMineChange={setShowOnlyMine}
+        householdLayerAvailable={!!householdsDataUrls}
+        showHouseholds={showHouseholds}
+        onShowHouseholdsChange={setShowHouseholds}
+        householdStatus={householdStatus}
       />
 
       <style jsx global>{`

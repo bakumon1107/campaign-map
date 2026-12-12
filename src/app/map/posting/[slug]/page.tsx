@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTargetPosterBoardsBBox } from "@/features/map-poster/services/poster-boards";
 import PostingPageClient from "@/features/map-posting/components/posting-page";
 import { getEventBySlug } from "@/features/map-posting/loaders/posting-events-loaders";
+import { getHouseholdsDataUrls } from "@/features/map-posting/services/households";
 import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { createClient } from "@/lib/supabase/client";
 import { isAdmin, isPostingAdmin } from "@/lib/utils/admin";
@@ -67,6 +68,7 @@ export default async function PostingEventPage({
       isEventActive={event.is_active}
       region={settings.region}
       initialBBox={initialBBox}
+      householdsDataUrls={getHouseholdsDataUrls()}
     />
   );
 }
