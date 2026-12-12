@@ -19,6 +19,9 @@ export function getSafeReturnPath(
   try {
     const url = new URL(returnUrl, CHECK_ORIGIN);
     if (url.origin !== CHECK_ORIGIN) return "/";
+    // "/.//evil.example" などは正規化すると "//evil.example" になり、
+    // 返した先でブラウザが外部サイトとして解釈するので受け付けない
+    if (url.pathname.startsWith("//")) return "/";
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return "/";

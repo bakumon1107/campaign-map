@@ -25,4 +25,11 @@ describe("getSafeReturnPath", () => {
     expect(getSafeReturnPath("/\n/evil.example")).toBe("/");
     expect(getSafeReturnPath("/\r\n/evil.example")).toBe("/");
   });
+
+  it("正規化すると // で始まるパスは / にする", () => {
+    expect(getSafeReturnPath("/.//evil.example")).toBe("/");
+    expect(getSafeReturnPath("/a/..//evil.example")).toBe("/");
+    expect(getSafeReturnPath("/%2e//evil.example")).toBe("/");
+    expect(getSafeReturnPath("/./map/posting")).toBe("/map/posting");
+  });
 });
