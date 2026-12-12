@@ -632,6 +632,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      poster_district_groups: {
+        Row: {
+          created_at: string;
+          district: string;
+          district_order: number;
+          group_name: string;
+          group_order: number;
+        };
+        Insert: {
+          created_at?: string;
+          district: string;
+          district_order?: number;
+          group_name: string;
+          group_order?: number;
+        };
+        Update: {
+          created_at?: string;
+          district?: string;
+          district_order?: number;
+          group_name?: string;
+          group_order?: number;
+        };
+        Relationships: [];
+      };
       posting_events: {
         Row: {
           created_at: string | null;

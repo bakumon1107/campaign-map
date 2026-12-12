@@ -20,6 +20,7 @@ import {
   buildSummaryFromIndividualRows,
   extractUniqueValues,
 } from "../utils/board-transforms";
+import type { DistrictGroupEntry } from "../utils/district-groups";
 import {
   countBoardsByStatus,
   createEmptyStatusCounts,
@@ -528,6 +529,27 @@ export async function getPosterBoardTotalByPrefecture(
   }
 
   return data;
+}
+
+// 区割りのまとめ方（選挙区など）を取得。未設定・取得失敗なら空（一覧は区割りをそのまま並べる）
+export async function getDistrictGroups(): Promise<DistrictGroupEntry[]> {
+  const supabase = await createAdminClient();
+  const { data, error } = await supabase
+    .from("poster_district_groups")
+    .select("district, group_name, group_order, district_order")
+    .order("group_order", { ascending: true })
+    .order("district_order", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching district groups:", error);
+    return [];
+  }
+  return (data ?? []).map((row) => ({
+    district: row.district,
+    groupName: row.group_name,
+    groupOrder: row.group_order,
+    districtOrder: row.district_order,
+  }));
 }
 
 // 区割り別の統計情報を取得（集計済みデータ）

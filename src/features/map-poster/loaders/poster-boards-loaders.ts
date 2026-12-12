@@ -6,6 +6,7 @@ import {
   getArchivedPosterBoardStats as getArchivedPosterBoardStatsService,
   getArchivedPosterBoardSummary as getArchivedPosterBoardSummaryService,
   getArchivedPosterBoardsMinimal as getArchivedPosterBoardsMinimalService,
+  getDistrictGroups as getDistrictGroupsService,
   getDistrictsWithBoards as getDistrictsWithBoardsService,
   getPosterBoardDetail as getPosterBoardDetailService,
   getPosterBoardSummaryByDistrict as getPosterBoardSummaryByDistrictService,
@@ -54,6 +55,10 @@ export async function checkBoardMissionCompleted(
 
 export async function getPosterBoardSummaryByDistrict() {
   return getPosterBoardSummaryByDistrictService();
+}
+
+export async function getDistrictGroups() {
+  return getDistrictGroupsService();
 }
 
 export async function getDistrictsWithBoards() {

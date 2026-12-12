@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { statusConfig } from "../config/status-config";
 import type { BoardStatus } from "../types/poster-types";
+import type { DistrictGroupView } from "../utils/district-groups";
 import { districtToPath } from "../utils/district-slug";
 import {
   calculateProgressRate,
@@ -18,12 +19,112 @@ interface Props {
     string,
     { total: number; statuses: Record<BoardStatus, number> }
   >;
+  /** 区割りのまとめ（選挙区など）。null なら区割りをそのまま並べる */
+  groups?: DistrictGroupView[] | null;
   /** 見出しの上に出す一文（空なら非表示） */
   subtitle?: string;
 }
 
+function rateOf(stats: Record<BoardStatus, number>): number {
+  return calculateProgressRate(
+    getCompletedCount(stats),
+    getRegisteredCount(stats),
+  );
+}
+
+function ProgressBar({ rate }: { rate: number }) {
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+      <div
+        className="h-full bg-(--status-done) transition-all duration-300"
+        style={{ width: `${rate}%` }}
+      />
+    </div>
+  );
+}
+
+/** 選挙区などのまとまり1つ分。区割りが1つで同名なら、カード全体を地図へのリンクにする */
+function DistrictGroupCard({
+  group,
+  summary,
+}: {
+  group: DistrictGroupView;
+  summary: Props["initialSummary"];
+}) {
+  const rate = rateOf(group.statuses);
+  const single =
+    group.districts.length === 1 && group.districts[0] === group.name;
+
+  const header = (
+    <CardHeader className="pb-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <CardTitle className="text-lg">{group.name}</CardTitle>
+        </div>
+        {single && (
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+        )}
+      </div>
+    </CardHeader>
+  );
+
+  const body = (
+    <CardContent className="space-y-3">
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-muted-foreground">
+          掲示板数: {group.total.toLocaleString()}
+        </span>
+        <span className="font-medium">{rate}%</span>
+      </div>
+      <ProgressBar rate={rate} />
+      {!single && (
+        <ul className="divide-y border-t pt-1">
+          {group.districts.map((district) => {
+            const stats = summary[district]?.statuses;
+            const districtRate = stats ? rateOf(stats) : 0;
+            return (
+              <li key={district}>
+                <Link
+                  href={districtToPath(district)}
+                  className="flex items-center justify-between gap-2 py-2 text-sm hover:underline"
+                >
+                  <span>{district}</span>
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    {(summary[district]?.total ?? 0).toLocaleString()}か所・
+                    {districtRate}%
+                    <ChevronRight className="h-4 w-4" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </CardContent>
+  );
+
+  if (single) {
+    return (
+      <Link href={districtToPath(group.name)} className="block">
+        <Card className="h-full transition-all hover:shadow-lg">
+          {header}
+          {body}
+        </Card>
+      </Link>
+    );
+  }
+  return (
+    <Card className="h-full">
+      {header}
+      {body}
+    </Card>
+  );
+}
+
 export default function PosterMapPageClientOptimized({
   initialSummary,
+  groups,
   subtitle,
 }: Props) {
   // 区割り別の統計を使用
@@ -166,6 +267,16 @@ export default function PosterMapPageClientOptimized({
               現在表示できる地域がありません
             </CardContent>
           </Card>
+        ) : groups && groups.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {groups.map((group) => (
+              <DistrictGroupCard
+                key={group.name}
+                group={group}
+                summary={initialSummary}
+              />
+            ))}
+          </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {sortedDistricts.map((districtJp) => {
