@@ -8,7 +8,7 @@ import { resolveCssColor } from "@/config/status-colors";
 import { isPointInBBox } from "@/features/site-settings/utils/region-geometry";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import { useCurrentLocation } from "@/lib/hooks/use-current-location";
-import { applyRegionToMap } from "@/lib/map/region-layer";
+import { applyRegionToMap, fitToBBox } from "@/lib/map/region-layer";
 import type { Json } from "@/lib/types/supabase";
 import { logger } from "@/lib/utils/logger";
 import {
@@ -60,23 +60,32 @@ export default function PostingPageClient({
   isAdmin,
   isEventActive,
   region = null,
+  initialBBox = null,
 }: PostingPageClientProps) {
   const [mapInstance, setMapInstance] = useState<LeafletMap | null>(null);
 
-  // 対象地域があれば、地域全体が見える位置で開き、地図をその周辺に限定する
+  // 開いたときは、ポスター掲示板（対象区割り）のある範囲を表示する（なければ対象地域の全体）。
+  // 対象地域があれば、地図をその周辺に限定する
   useEffect(() => {
-    if (!mapInstance || !region) return;
+    if (!mapInstance || (!region && !initialBBox)) return;
     let cleanup: (() => void) | undefined;
     let cancelled = false;
     import("leaflet").then(({ default: L }) => {
       if (cancelled) return;
-      cleanup = applyRegionToMap(L, mapInstance, region, { fit: true });
+      if (region) {
+        cleanup = applyRegionToMap(L, mapInstance, region, {
+          fit: true,
+          fitBBox: initialBBox,
+        });
+      } else if (initialBBox) {
+        fitToBBox(L, mapInstance, initialBBox);
+      }
     });
     return () => {
       cancelled = true;
       cleanup?.();
     };
-  }, [mapInstance, region]);
+  }, [mapInstance, region, initialBBox]);
   const [showText, _setShowText] = useState(true);
   const textLayersRef = useRef<Set<Layer>>(new Set());
   const showTextRef = useRef(showText);

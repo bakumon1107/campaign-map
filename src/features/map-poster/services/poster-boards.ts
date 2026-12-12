@@ -4,6 +4,7 @@ import {
   getSiteSettings,
   isTargetDistrict,
 } from "@/features/site-settings/services/site-settings";
+import type { BBox } from "@/features/site-settings/types";
 import { isTargetDistrictIn } from "@/features/site-settings/utils/merge-settings";
 import { createAdminClient } from "@/lib/supabase/adminClient";
 import type { Database } from "@/lib/types/supabase";
@@ -395,6 +396,63 @@ export async function getAllDistrictsWithBoards(): Promise<string[]> {
 
   // Get unique districts
   return extractUniqueValues(allDistricts, (d) => d);
+}
+
+/**
+ * 対象区割りのポスター掲示板が収まる範囲 [minLng, minLat, maxLng, maxLat]。
+ * ポスティングマップの初期表示に使う。地図の範囲（地域）が設定されていれば、その範囲の中の掲示板だけを数える。
+ * 掲示板がなければ null。
+ */
+export async function getTargetPosterBoardsBBox(): Promise<BBox | null> {
+  const [settings, supabase] = await Promise.all([
+    getSiteSettings(),
+    createAdminClient(),
+  ]);
+
+  const query = () => {
+    let q = supabase
+      .from("poster_boards")
+      .select("lat, long")
+      .eq("archived", false)
+      .not("lat", "is", null)
+      .not("long", "is", null);
+    if (settings.targetDistricts.length > 0) {
+      q = q.in("district", settings.targetDistricts);
+    }
+    if (settings.region) {
+      const [west, south, east, north] = settings.region.bbox;
+      q = q
+        .gte("lat", south)
+        .lte("lat", north)
+        .gte("long", west)
+        .lte("long", east);
+    }
+    return q;
+  };
+
+  // 端の 1 件ずつを取る（全件を読まずに済む）
+  const edge = (column: "lat" | "long", ascending: boolean) =>
+    query().order(column, { ascending }).limit(1).maybeSingle();
+  const results = await Promise.all([
+    edge("long", true),
+    edge("lat", true),
+    edge("long", false),
+    edge("lat", false),
+  ]);
+
+  const error = results.find((r) => r.error)?.error;
+  if (error) {
+    console.error("Error fetching poster boards bbox:", error);
+    return null;
+  }
+  const [west, south, east, north] = results.map((r) => r.data);
+  if (!west || !south || !east || !north) return null;
+  return [
+    Number(west.long),
+    Number(south.lat),
+    Number(east.long),
+    Number(north.lat),
+  ];
 }
 
 // 統計情報を取得（RPC関数を使用して最適化）

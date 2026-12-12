@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getTargetPosterBoardsBBox } from "@/features/map-poster/services/poster-boards";
 import PostingPageClient from "@/features/map-posting/components/posting-page";
 import { getEventBySlug } from "@/features/map-posting/loaders/posting-events-loaders";
 import { getSiteSettings } from "@/features/site-settings/services/site-settings";
@@ -52,6 +53,11 @@ export default async function PostingEventPage({
     return notFound();
   }
 
+  // 開いたときの表示範囲: ポスター掲示板マップを使っていれば、対象区割りの掲示板が収まる範囲
+  const initialBBox = settings.features.includes("poster")
+    ? await getTargetPosterBoardsBBox()
+    : null;
+
   return (
     <PostingPageClient
       userId={user.id}
@@ -60,6 +66,7 @@ export default async function PostingEventPage({
       isAdmin={isAdmin(user) || isPostingAdmin(user)}
       isEventActive={event.is_active}
       region={settings.region}
+      initialBBox={initialBBox}
     />
   );
 }

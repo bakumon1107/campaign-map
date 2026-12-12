@@ -1,5 +1,5 @@
 import type { Map as LeafletMap } from "leaflet";
-import type { SiteRegion } from "@/features/site-settings/types";
+import type { BBox, SiteRegion } from "@/features/site-settings/types";
 import {
   bboxToLatLngBounds,
   buildOutsideMaskLatLngs,
@@ -16,11 +16,20 @@ const MAX_BOUNDS_VISCOSITY = 0.8;
 // Geoman（描画・編集ツール）の対象から外すためのオプション
 const GEOMAN_IGNORE = { pmIgnore: true, snapIgnore: true } as const;
 
+/** 範囲がちょうど収まる位置へアニメーションなしで移動する（点 1 つだけの範囲でも寄りすぎない） */
+export function fitToBBox(L: Leaflet, map: LeafletMap, bbox: BBox): void {
+  map.fitBounds(L.latLngBounds(bboxToLatLngBounds(bbox)), {
+    padding: [16, 16],
+    maxZoom: 17,
+    animate: false,
+  });
+}
+
 /**
  * 地図を地域に合わせる。
  * - 地域の周辺（余白付き）より外へはパンできない／それより広くズームアウトできない
  * - 地域の外を半透明グレーで覆い、境界線を引く
- * - fit=true なら地域全体が収まる位置へ移動する
+ * - fit=true なら地域全体（fitBBox を渡せばその範囲）が収まる位置へ移動する
  *
  * 戻り値はレイヤーと制限を外すクリーンアップ関数。
  */
@@ -28,9 +37,8 @@ export function applyRegionToMap(
   L: Leaflet,
   map: LeafletMap,
   region: SiteRegion,
-  options: { fit?: boolean } = {},
+  options: { fit?: boolean; fitBBox?: BBox | null } = {},
 ): () => void {
-  const regionBounds = L.latLngBounds(bboxToLatLngBounds(region.bbox));
   const panBounds = L.latLngBounds(
     bboxToLatLngBounds(expandBBox(region.bbox, PAN_MARGIN_RATIO)),
   );
@@ -39,7 +47,7 @@ export function applyRegionToMap(
   // Leaflet はズームアニメーション中の移動指示を無視するため、
   // 下限ズームの設定（現在のズームが下限より小さいとアニメーションで拡大する）より前に行う。
   if (options.fit) {
-    map.fitBounds(regionBounds, { padding: [16, 16], animate: false });
+    fitToBBox(L, map, options.fitBBox ?? region.bbox);
   }
 
   // 余白付きの範囲がちょうど収まるズームより1段だけ引けるようにする
