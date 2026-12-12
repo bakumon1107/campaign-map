@@ -8,6 +8,11 @@
  */
 
 import { buildAddressFromGeocode } from "@/features/map-posting/utils/address-utils";
+import {
+  NOMINATIM_TIMEOUT_MS,
+  NOMINATIM_USER_AGENT,
+  waitForNominatim,
+} from "@/lib/services/nominatim";
 
 export interface ReverseGeocodingResult {
   prefecture: string | null;
@@ -39,8 +44,6 @@ interface NominatimResponse {
 }
 
 const NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/reverse";
-// Nominatim の利用規約上、アプリを識別できる User-Agent が必要
-const USER_AGENT = "RegionalCampaignMap/1.0";
 
 export async function reverseGeocode(
   lat: number,
@@ -54,10 +57,13 @@ export async function reverseGeocode(
     url.searchParams.set("addressdetails", "1");
     url.searchParams.set("accept-language", "ja"); // 日本語で結果取得
 
+    await waitForNominatim();
     const response = await fetch(url.toString(), {
       headers: {
-        "User-Agent": USER_AGENT,
+        "User-Agent": NOMINATIM_USER_AGENT,
       },
+      // 応答が遅くても図形の保存を長く止めない（失敗時は住所なしで保存する）
+      signal: AbortSignal.timeout(NOMINATIM_TIMEOUT_MS),
     });
 
     if (!response.ok) {

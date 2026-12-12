@@ -1,17 +1,16 @@
 import "server-only";
 
 import {
+  NOMINATIM_TIMEOUT_MS,
+  NOMINATIM_USER_AGENT,
+  waitForNominatim,
+} from "@/lib/services/nominatim";
+import {
   parseNominatimSearch,
   type RegionCandidate,
 } from "../utils/parse-nominatim";
 
 const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
-// Nominatim の利用規約上、アプリを識別できる User-Agent が必要
-const USER_AGENT = "RegionalCampaignMap/1.0";
-// 利用規約: 1秒に1リクエストまで
-const MIN_INTERVAL_MS = 1100;
-
-let lastRequestAt = 0;
 
 /**
  * 市区町村名などで行政区域の境界を検索する（管理画面の地域設定用）。
@@ -20,11 +19,7 @@ let lastRequestAt = 0;
 export async function searchRegionCandidates(
   query: string,
 ): Promise<RegionCandidate[]> {
-  const wait = lastRequestAt + MIN_INTERVAL_MS - Date.now();
-  if (wait > 0) {
-    await new Promise((resolve) => setTimeout(resolve, wait));
-  }
-  lastRequestAt = Date.now();
+  await waitForNominatim();
 
   const url = new URL(NOMINATIM_SEARCH_URL);
   url.searchParams.set("q", query);
@@ -36,8 +31,9 @@ export async function searchRegionCandidates(
   url.searchParams.set("accept-language", "ja");
 
   const response = await fetch(url.toString(), {
-    headers: { "User-Agent": USER_AGENT },
+    headers: { "User-Agent": NOMINATIM_USER_AGENT },
     cache: "no-store",
+    signal: AbortSignal.timeout(NOMINATIM_TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`Nominatim search error: ${response.status}`);
