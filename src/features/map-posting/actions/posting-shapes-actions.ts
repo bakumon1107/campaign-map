@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { PostingShapeStatus } from "../config/status-config";
 import { MAX_POSTING_COUNT } from "../constants/posting";
 import {
+  assertEventActive,
   authorizeShapeOwnerOrAdmin,
   deleteShape as deleteShapeService,
   saveShape as saveShapeService,
@@ -22,23 +23,48 @@ async function requireAuth(): Promise<User> {
   return user;
 }
 
+/**
+ * 図形を新しく作る。Server Action は画面を通さずにも呼べるので、受け取った値のうち
+ * 図形の種類・座標・プロパティ・イベントだけを使う。作成者はセッションから決め、
+ * ステータスは「配布予定」から始める（配布枚数などは updateShapeStatus で入れる）。
+ */
 export async function saveShape(shape: MapShape) {
   const user = await requireAuth();
-  // オーナーは必ずセッションから設定する。クライアントが指定した user_id は
-  // 信頼せず上書きする（他ユーザー名義でのシェイプ作成を防ぐ）。
-  return saveShapeService({ ...shape, user_id: user.id });
+  if (shape.type !== "polygon" && shape.type !== "text") {
+    throw new Error("図形の種類が正しくありません");
+  }
+  if (!shape.event_id) {
+    throw new Error("イベントが指定されていません");
+  }
+  await assertEventActive(shape.event_id);
+  return saveShapeService({
+    type: shape.type,
+    coordinates: shape.coordinates,
+    properties: shape.properties ?? {},
+    event_id: shape.event_id,
+    user_id: user.id,
+  });
 }
 
 export async function deleteShape(id: string) {
   const user = await requireAuth();
-  await authorizeShapeOwnerOrAdmin(id, user);
+  const target = await authorizeShapeOwnerOrAdmin(id, user);
+  await assertEventActive(target.event_id);
   return deleteShapeService(id);
 }
 
-export async function updateShape(id: string, data: Partial<MapShape>) {
+/** 図形の形（座標・プロパティ）だけを変える。作成者やイベント、ステータスは変えさせない */
+export async function updateShape(
+  id: string,
+  data: Pick<MapShape, "coordinates" | "properties">,
+) {
   const user = await requireAuth();
-  await authorizeShapeOwnerOrAdmin(id, user);
-  return updateShapeService(id, data);
+  const target = await authorizeShapeOwnerOrAdmin(id, user);
+  await assertEventActive(target.event_id);
+  return updateShapeService(id, target.type, {
+    coordinates: data.coordinates,
+    properties: data.properties,
+  });
 }
 
 export async function updateShapeStatus(
@@ -48,7 +74,8 @@ export async function updateShapeStatus(
   postingCount?: number | null,
 ) {
   const user = await requireAuth();
-  await authorizeShapeOwnerOrAdmin(id, user);
+  const target = await authorizeShapeOwnerOrAdmin(id, user);
+  await assertEventActive(target.event_id);
 
   if (
     postingCount != null &&

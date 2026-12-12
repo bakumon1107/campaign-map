@@ -60,9 +60,23 @@ async function getAddressForShape(shape: MapShape): Promise<{
   };
 }
 
-export async function saveShape(shape: MapShape) {
+/** 図形を新しく作るときに受け付ける項目（ステータスは既定の「配布予定」から始まる） */
+export interface NewShapeInput {
+  type: MapShape["type"];
+  coordinates: MapShape["coordinates"];
+  properties: NonNullable<MapShape["properties"]>;
+  event_id: string;
+  user_id: string;
+}
+
+/** 図形の形を変えるときに受け付ける項目 */
+export interface ShapeGeometryInput {
+  coordinates?: MapShape["coordinates"];
+  properties?: MapShape["properties"];
+}
+
+export async function saveShape(shape: NewShapeInput) {
   const supabase = await createAdminClient();
-  const nowISO = new Date().toISOString();
 
   // ポリゴンの場合、住所情報を取得
   const addressInfo = await getAddressForShape(shape);
@@ -71,17 +85,13 @@ export async function saveShape(shape: MapShape) {
   const areaM2 =
     shape.type === "polygon" ? calculatePolygonArea(shape.coordinates) : null;
 
-  const shapeWithMeta = {
-    ...shape,
-    ...addressInfo, // prefecture, city, address, postcode, lat, lng を追加
-    area_m2: areaM2,
-    created_at: shape.created_at ?? nowISO,
-    updated_at: shape.updated_at ?? nowISO,
-  };
-
   const { data, error } = await supabase
     .from("posting_shapes")
-    .insert([shapeWithMeta as never])
+    .insert({
+      ...shape,
+      ...addressInfo, // prefecture, city, address, postcode, lat, lng を追加
+      area_m2: areaM2,
+    })
     .select()
     .single();
 
@@ -94,16 +104,17 @@ export async function saveShape(shape: MapShape) {
 }
 
 /**
- * 図形の所有者または管理者であることを確認する認可チェック
+ * 図形の所有者または管理者であることを確認する認可チェック。
+ * 続く処理で使うため、図形の種類と属するイベントを返す。
  */
 export async function authorizeShapeOwnerOrAdmin(
   id: string,
   user: User,
-): Promise<void> {
+): Promise<{ type: MapShape["type"]; event_id: string }> {
   const supabase = await createAdminClient();
   const { data, error } = await supabase
     .from("posting_shapes")
-    .select("user_id")
+    .select("user_id, type, event_id")
     .eq("id", id)
     .single();
 
@@ -112,6 +123,28 @@ export async function authorizeShapeOwnerOrAdmin(
   }
   if (data.user_id !== user.id && !isAdmin(user) && !isPostingAdmin(user)) {
     throw new Error("この図形を操作する権限がありません");
+  }
+  return { type: data.type as MapShape["type"], event_id: data.event_id };
+}
+
+/** 終了したイベントの図形は変更させない（画面で操作を隠すだけでなくサーバーでも確かめる） */
+export async function assertEventActive(eventId: string): Promise<void> {
+  const supabase = await createAdminClient();
+  const { data, error } = await supabase
+    .from("posting_events")
+    .select("is_active")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error loading posting event:", error);
+    throw error;
+  }
+  if (!data) {
+    throw new Error("イベントが見つかりません");
+  }
+  if (!data.is_active) {
+    throw new Error("このイベントは終了しているため、変更できません");
   }
 }
 
@@ -122,13 +155,13 @@ export async function deleteShape(id: string) {
     .delete({ count: "exact" })
     .eq("id", id);
 
-  if (count == null || count === 0) {
-    throw new Error("No shape deleted");
-  }
-
+  // エラー時は count が null になるので、先にエラーを確かめて原因を残す
   if (error) {
     console.error("Error deleting shape:", error);
     throw error;
+  }
+  if (count == null || count === 0) {
+    throw new Error("No shape deleted");
   }
 }
 
@@ -201,15 +234,20 @@ export async function loadShapes(eventId: string) {
   }));
 }
 
-export async function updateShape(id: string, data: Partial<MapShape>) {
+/**
+ * 図形の形（座標・プロパティ）だけを更新する。
+ * 作成者・イベント・ステータス・配布枚数はここでは変えない（ステータスは updateShapeStatus で変える）。
+ */
+export async function updateShape(
+  id: string,
+  type: MapShape["type"],
+  data: ShapeGeometryInput,
+) {
   const supabase = await createAdminClient();
-  // Exclude protected fields that should not be updated
-  const {
-    id: _id,
-    created_at,
-    updated_at: _updated_at,
-    ...allowedFields
-  } = data;
+  const allowedFields: ShapeGeometryInput = {
+    ...(data.coordinates !== undefined && { coordinates: data.coordinates }),
+    ...(data.properties !== undefined && { properties: data.properties }),
+  };
 
   // coordinates が更新される場合は住所と中心座標、面積も再取得
   let addressInfo: {
@@ -221,7 +259,7 @@ export async function updateShape(id: string, data: Partial<MapShape>) {
     lng?: number | null;
     area_m2?: number | null;
   } = {};
-  if (allowedFields.coordinates && allowedFields.type !== "text") {
+  if (allowedFields.coordinates && type !== "text") {
     const centroid = calculatePolygonCentroid(allowedFields.coordinates);
     if (centroid) {
       const geocodeResult = await reverseGeocode(centroid.lat, centroid.lng);
