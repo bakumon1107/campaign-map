@@ -40,7 +40,6 @@ import type {
   BoardStats,
   BoardStatus,
   PosterBoard,
-  PosterBoardTotal,
   StatusHistory,
 } from "../types/poster-types";
 import {
@@ -72,7 +71,6 @@ interface DetailedPosterMapClientProps {
   prefectureName: string;
   center: [number, number];
   initialStats?: BoardStats;
-  boardTotal?: PosterBoardTotal | null;
   userEditedBoardIds?: string[];
   defaultZoom?: number;
   isDistrict?: boolean;
@@ -97,7 +95,6 @@ export default function DetailedPosterMapClient({
   prefectureName,
   center,
   initialStats,
-  boardTotal,
   userEditedBoardIds,
   defaultZoom,
   isDistrict = false,
@@ -331,8 +328,6 @@ export default function DetailedPosterMapClient({
     other: 0,
   };
   const registeredCount = stats?.totalCount || 0;
-  const actualTotalCount = boardTotal?.total_count || 0;
-  const totalCount = actualTotalCount > 0 ? actualTotalCount : registeredCount;
   const completedCount = getCompletedCount(statusCounts);
   const completionRate = calculateProgressRate(completedCount, registeredCount);
 
@@ -419,13 +414,8 @@ export default function DetailedPosterMapClient({
           {/* 主要統計 */}
           <div className="flex items-baseline gap-4">
             <div className="flex items-baseline gap-1">
-              {actualTotalCount > 0 && (
-                <span className="text-2xl font-bold">{registeredCount}</span>
-              )}
+              <span className="text-2xl font-bold">{registeredCount}</span>
               <span className="text-xs text-muted-foreground">総数</span>
-              <span className="text-xs text-muted-foreground">
-                (公表: {totalCount})
-              </span>
             </div>
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-bold text-(--status-done)">

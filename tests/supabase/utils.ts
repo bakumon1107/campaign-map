@@ -65,28 +65,12 @@ export async function createTestUser(
 
   const authId = authData.user.id;
 
-  // private_usersテーブルにデータを挿入（管理者権限で）
-  const { error: insertError } = await adminClient
-    .from("private_users")
-    .insert({
-      id: authId,
-      date_of_birth: "1990-12-01",
-      postcode: "1000001",
-    });
-
-  if (insertError) {
-    throw new Error(
-      `private_usersへのデータ挿入に失敗しました: ${insertError.message}`,
-    );
-  }
-
   // public_user_profilesテーブルにデータを挿入（管理者権限で）
   const { error: insertProfileError } = await adminClient
     .from("public_user_profiles")
     .insert({
       id: authId,
       name: "テストユーザー",
-      address_prefecture: "東京都",
     });
 
   if (insertProfileError) {
@@ -135,11 +119,7 @@ export async function createTestUser(
  * テストユーザーをクリーンアップ
  */
 export async function cleanupTestUser(authId: string): Promise<void> {
-  // FKカスケードが設定されていないテーブルを先に削除
-  await adminClient.from("public_user_profiles").delete().eq("id", authId);
-  await adminClient.from("private_users").delete().eq("id", authId);
-
-  // Auth ユーザーを削除（他テーブルはFKカスケードで自動削除）
+  // Auth ユーザーを削除（関連する行はFKカスケードで自動削除）
   await adminClient.auth.admin.deleteUser(authId);
 }
 

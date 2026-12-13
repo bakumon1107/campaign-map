@@ -169,7 +169,7 @@ export async function getBoardStatusHistoryAction(boardId: string) {
   // ユーザー情報を取得
   const { data: userData, error: userError } = await supabase
     .from("public_user_profiles")
-    .select("id, name, address_prefecture")
+    .select("id, name")
     .in("id", userIds);
 
   if (userError) {

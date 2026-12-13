@@ -88,7 +88,6 @@ export default async function DistrictPosterMapPage({
         prefectureName={district}
         center={JAPAN_CENTER}
         initialStats={stats}
-        boardTotal={null}
         userEditedBoardIds={userEditedBoardIds}
         defaultZoom={JAPAN_ZOOM}
         isDistrict={true}
