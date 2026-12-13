@@ -64,6 +64,11 @@ raw_data/
 poster_data/temp/
 poster_data/*.log
 poster_data/processed-files.json
+poster_data/.geocode-cache.json
+
+# 国勢調査データ（地域ごとのデータはリポジトリに含めず、Supabase Storage に置く）
+census_data/raw/
+census_data/output/
 /supabase/archive/
 
 temp
@@ -79,3 +84,8 @@ users-prefecture-export.csv
 
 # Claude Code temp files
 .claude/tmp/
+
+# 略図の位置合わせ: 作り直せる中間ファイル（地理院タイル、ページ画像、OCR）
+poster_data/georef/.cache/
+poster_data/georef/work/
+__pycache__/

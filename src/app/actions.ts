@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getSafeReturnPath } from "@/lib/utils/return-url";
 
 export async function signInAction(
   _previousState: { error?: string; success?: boolean } | null,
@@ -25,14 +26,8 @@ export async function signInAction(
     return { error: "メールアドレスまたはパスワードが正しくありません" };
   }
 
-  // "//example.com" や "/\example.com" は外部サイトへのリダイレクトになるため拒否する
-  const isSafeReturnUrl =
-    !!returnUrl &&
-    returnUrl.startsWith("/") &&
-    !returnUrl.startsWith("//") &&
-    !returnUrl.startsWith("/\\");
-  const redirectUrl = isSafeReturnUrl ? returnUrl : "/";
-  return { success: true, redirectUrl };
+  // 外部サイトへ飛ばされないよう、サイト内のパスだけを戻り先にする
+  return { success: true, redirectUrl: getSafeReturnPath(returnUrl) };
 }
 
 export async function signOutAction() {

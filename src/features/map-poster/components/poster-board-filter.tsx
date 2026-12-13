@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { DONE_COLOR_VAR } from "@/config/status-colors";
 import type { Database } from "@/lib/types/supabase";
 import type {
   FilterStatus,
@@ -29,7 +30,7 @@ const statusConfig: {
 }[] = [
   { status: "not_yet", label: "未貼付", color: "#6B7280" },
   { status: "not_yet_dangerous", label: "未貼付（危険）", color: "#6B7280" },
-  { status: "done", label: "完了", color: "#10B981" },
+  { status: "done", label: "完了", color: DONE_COLOR_VAR },
 ];
 
 const reservedConfig = {

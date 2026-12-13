@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PageBreadcrumb } from "@/components/common/page-breadcrumb";
-import { siteConfig } from "@/config/site";
 import {
   getPosterBoardStatsByDistrictAction,
   getUserEditedBoardIdsByDistrictAction,
@@ -9,6 +8,7 @@ import {
 import DetailedPosterMapClient from "@/features/map-poster/components/detailed-poster-map-client";
 import { getDistrictsWithBoards } from "@/features/map-poster/loaders/poster-boards-loaders";
 import { decodeDistrictParam } from "@/features/map-poster/utils/district-slug";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { createClient } from "@/lib/supabase/client";
 
 export const dynamic = "force-dynamic";
@@ -31,14 +31,15 @@ export async function generateMetadata({
   const { district: districtParam } = await params;
   const district = await findDistrict(districtParam);
 
+  const settings = await getSiteSettings();
   if (district) {
     return {
-      title: `${district}のポスター掲示板 | ${siteConfig.name}`,
+      title: `${district}のポスター掲示板 | ${settings.name}`,
       description: `${district}のポスター掲示板の配置状況を確認できます`,
     };
   }
 
-  return { title: siteConfig.name, description: siteConfig.description };
+  return { title: settings.name, description: settings.description };
 }
 
 export default async function DistrictPosterMapPage({
@@ -59,13 +60,15 @@ export default async function DistrictPosterMapPage({
     {
       data: { user },
     },
+    settings,
   ] = await Promise.all([
     getPosterBoardStatsByDistrictAction(district),
     supabase.auth.getUser(),
+    getSiteSettings(),
   ]);
 
   const userEditedBoardIds = user
-    ? await getUserEditedBoardIdsByDistrictAction(district, user.id)
+    ? await getUserEditedBoardIdsByDistrictAction(district)
     : [];
 
   return (
@@ -90,6 +93,8 @@ export default async function DistrictPosterMapPage({
         defaultZoom={JAPAN_ZOOM}
         isDistrict={true}
         fitToBoards={true}
+        subtitle={settings.subtitle}
+        region={settings.region}
       />
     </>
   );

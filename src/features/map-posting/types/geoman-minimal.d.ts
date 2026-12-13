@@ -6,6 +6,8 @@ declare module "leaflet" {
     _shapeId?: string;
     _isTextLayer?: boolean;
     _textDirty?: boolean;
+    /** 作成直後の最初の保存（終わるまでは図形IDが決まっていない） */
+    _pendingSave?: Promise<unknown>;
     _url?: string;
     toGeoJSON(): GeoJSON.Feature | GeoJSON.FeatureCollection;
     getLatLng(): L.LatLng;

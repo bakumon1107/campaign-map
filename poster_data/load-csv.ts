@@ -14,9 +14,12 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
 }
 
 // =============================================================================
-// ELECTION CONFIGURATION - Change this when switching to a new election
+// ELECTION CONFIGURATION
 // =============================================================================
-// Available values: "sangin-2025" (参議院2025), "shugin-2026" (衆議院2026)
+// 取り込む選挙（poster_data/data/ の下のフォルダ名）。次の優先順で決める:
+//   1. 引数 --term <name>（例: --term touitsu-2027）
+//   2. 環境変数 POSTER_ELECTION_TERM
+//   3. 既定値 "shugin-2026"
 //
 // This value is used for:
 //   - Data folder path: poster_data/data/{ACTIVE_ELECTION_TERM}/*.csv
@@ -25,7 +28,21 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
 //   - Re-loading same election: preserves status (user edits kept)
 //   - New election: fresh INSERT with default status='not_yet'
 // =============================================================================
-const ACTIVE_ELECTION_TERM = "shugin-2026";
+function resolveElectionTerm(args: string[]): string {
+  const i = args.indexOf("--term");
+  const value =
+    (i >= 0 ? args[i + 1] : undefined) ||
+    process.env.POSTER_ELECTION_TERM ||
+    "shugin-2026";
+  if (!/^[a-z0-9-]+$/.test(value)) {
+    throw new Error(
+      `選挙名は半角英小文字・数字・ハイフンで指定してください: ${value}`,
+    );
+  }
+  return value;
+}
+
+const ACTIVE_ELECTION_TERM = resolveElectionTerm(process.argv.slice(2));
 
 const STAGING_TABLE = "staging_poster_boards";
 const TARGET_TABLE = "poster_boards";
@@ -52,7 +69,9 @@ async function main() {
 
   // Parse arguments
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "-v" || args[i] === "--verbose") {
+    if (args[i] === "--term") {
+      i++; // 値は resolveElectionTerm で読む
+    } else if (args[i] === "-v" || args[i] === "--verbose") {
       verbose = true;
     } else if (!args[i].startsWith("-")) {
       specificFile = args[i];

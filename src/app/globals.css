@@ -20,6 +20,15 @@
   }
 }
 
+/*
+  「完了」ステータスの色。実際の値は管理画面の設定から src/app/layout.tsx が <html> に設定する。
+  ここは未設定時の既定値（src/config/status-colors.ts の green と同じ）。
+*/
+:root {
+  --status-done: #10b981;
+  --status-done-fill: #6ee7b7;
+}
+
 @utility text-gradient {
   @apply text-transparent bg-clip-text bg-linear-to-r from-emerald-600 to-teal-600;
 }

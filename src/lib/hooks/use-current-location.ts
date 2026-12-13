@@ -8,6 +8,8 @@ type LeafletWindow = Window & { L: typeof import("leaflet") };
 interface UseCurrentLocationOptions {
   /** 初回の現在地取得時に自動で現在地に移動するか (default: false) */
   flyToOnFirstLocation?: boolean;
+  /** 自動移動してよい位置か（例: 対象地域の外なら移動しない）。未指定なら常に移動する */
+  canFlyTo?: (pos: [number, number]) => boolean;
 }
 
 /**
@@ -17,7 +19,9 @@ export function useCurrentLocation(
   mapInstance: LeafletMap | null,
   options: UseCurrentLocationOptions = {},
 ) {
-  const { flyToOnFirstLocation = false } = options;
+  const { flyToOnFirstLocation = false, canFlyTo } = options;
+  const canFlyToRef = useRef(canFlyTo);
+  canFlyToRef.current = canFlyTo;
   const [currentPos, setCurrentPos] = useState<[number, number] | null>(null);
   const currentMarkerRef = useRef<CircleMarker | null>(null);
   const hasFlownToLocationRef = useRef(false);
@@ -50,6 +54,7 @@ export function useCurrentLocation(
       !hasFlownToLocationRef.current
     ) {
       hasFlownToLocationRef.current = true;
+      if (canFlyToRef.current && !canFlyToRef.current(currentPos)) return;
       mapInstance.flyTo(currentPos, mapInstance.getZoom(), {
         animate: false,
       });

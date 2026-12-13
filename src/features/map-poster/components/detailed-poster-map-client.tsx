@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArrowLeft, Copy, HelpCircle, MapPin } from "lucide-react";
+import { Archive, ArrowLeft, Copy, HelpCircle } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,12 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -30,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { siteConfig } from "@/config/site";
+import type { SiteRegion } from "@/features/site-settings/types";
 import { statusConfig } from "../config/status-config";
 import {
   JP_TO_EN_PREFECTURE,
@@ -87,6 +81,10 @@ interface DetailedPosterMapClientProps {
   archiveTermName?: string;
   /** trueなら掲示板読み込み後に全掲示板が収まる範囲へ自動ズームする */
   fitToBoards?: boolean;
+  /** 見出しの上・報告画面に出す一文（空なら非表示） */
+  subtitle?: string;
+  /** 管理画面で設定した対象地域 */
+  region?: SiteRegion | null;
 }
 
 // ログイン画面へ遷移する前に選んでいた掲示板を、戻ってきた後に開き直すためのキー
@@ -107,6 +105,8 @@ export default function DetailedPosterMapClient({
   archiveElectionTerm,
   archiveTermName,
   fitToBoards = false,
+  subtitle = "",
+  region = null,
 }: DetailedPosterMapClientProps) {
   const [boards, setBoards] = useState<PosterBoard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -250,10 +250,8 @@ export default function DetailedPosterMapClient({
 
         // 「自分が更新した掲示板」の表示・フィルター用IDを最新化する
         if (userId && isDistrict) {
-          const editedIds = await getUserEditedBoardIdsByDistrictAction(
-            prefecture,
-            userId,
-          );
+          const editedIds =
+            await getUserEditedBoardIdsByDistrictAction(prefecture);
           setUserEditedBoardIdsSet(new Set(editedIds));
         }
       }
@@ -278,13 +276,6 @@ export default function DetailedPosterMapClient({
     }
 
     if (!userId) {
-      // ログイン後に同じ掲示板を開き直せるよう覚えておく
-      try {
-        localStorage.setItem(PENDING_BOARD_ID_KEY, board.id);
-        localStorage.setItem(PENDING_BOARD_AREA_KEY, prefecture);
-      } catch {
-        // localStorage が使えなくてもログイン自体はできるので無視する
-      }
       setSelectedBoardForLogin(board);
       setIsLoginDialogOpen(true);
       return;
@@ -377,10 +368,8 @@ export default function DetailedPosterMapClient({
         </Link>
         <div className="flex items-center gap-2 flex-1">
           <div>
-            {siteConfig.electionName && (
-              <p className="text-xs text-muted-foreground">
-                {siteConfig.electionName}
-              </p>
+            {subtitle && (
+              <p className="text-xs text-muted-foreground">{subtitle}</p>
             )}
             <h1 className="text-lg font-bold">
               {prefectureName}のポスター掲示板
@@ -420,6 +409,7 @@ export default function DetailedPosterMapClient({
           userEditedBoardIds={userEditedBoardIdsSet}
           defaultZoom={defaultZoom}
           fitToBoards={fitToBoards}
+          region={region}
         />
       </div>
 
@@ -438,7 +428,7 @@ export default function DetailedPosterMapClient({
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold text-green-600">
+              <span className="text-2xl font-bold text-(--status-done)">
                 {completedCount}
               </span>
               <span className="text-xs text-muted-foreground">完了</span>
@@ -507,21 +497,25 @@ export default function DetailedPosterMapClient({
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
-              onClick={() => {
-                // ログインしない場合は、後で勝手にダイアログが開かないよう保存分を消す
-                try {
-                  localStorage.removeItem(PENDING_BOARD_ID_KEY);
-                  localStorage.removeItem(PENDING_BOARD_AREA_KEY);
-                } catch {
-                  // 無視
-                }
-                setIsLoginDialogOpen(false);
-              }}
+              onClick={() => setIsLoginDialogOpen(false)}
             >
               キャンセル
             </Button>
             <Button
               onClick={() => {
+                // ログイン後に同じ掲示板を開き直せるよう覚えておく。
+                // ログインを選んだときだけ保存し、閉じただけなら後で勝手に開かないようにする
+                if (selectedBoardForLogin) {
+                  try {
+                    localStorage.setItem(
+                      PENDING_BOARD_ID_KEY,
+                      selectedBoardForLogin.id,
+                    );
+                    localStorage.setItem(PENDING_BOARD_AREA_KEY, prefecture);
+                  } catch {
+                    // localStorage が使えなくてもログイン自体はできるので無視する
+                  }
+                }
                 const returnUrl = `${window.location.pathname}${window.location.search}`;
                 router.push(
                   `/sign-in?returnUrl=${encodeURIComponent(returnUrl)}`,
@@ -551,13 +545,9 @@ export default function DetailedPosterMapClient({
           </DialogHeader>
           {selectedBoard && (
             <div className="space-y-2 text-sm">
-              {/* 他の選挙区の掲示板と取り違えないよう、選挙名と区割りを明示する */}
+              {/* 他の区割りの掲示板と取り違えないよう、サブタイトルと区割りを明示する */}
               <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900">
-                {siteConfig.electionName && (
-                  <span className="font-semibold">
-                    {siteConfig.electionName}{" "}
-                  </span>
-                )}
+                {subtitle && <span className="font-semibold">{subtitle} </span>}
                 「{selectedBoard.district ?? prefectureName}」の掲示場です
               </div>
               <div className="flex items-start justify-between gap-2">

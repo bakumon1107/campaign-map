@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { siteConfig } from "@/config/site";
 import {
   getActiveEvent,
   getAllEvents,
 } from "@/features/map-posting/loaders/posting-events-loaders";
+import { getSiteSettings } from "@/features/site-settings/services/site-settings";
 import { createClient } from "@/lib/supabase/client";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `ポスティングマップ | ${siteConfig.name}`,
-  description: "チラシ配布（ポスティング）の予定・完了エリアを共有できます",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return {
+    title: `ポスティングマップ | ${settings.name}`,
+    description: "チラシ配布（ポスティング）の予定・完了エリアを共有できます",
+  };
+}
 
 export default async function PostingPage() {
   const {

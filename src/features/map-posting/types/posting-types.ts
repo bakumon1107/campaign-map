@@ -1,4 +1,5 @@
 import type { Layer, Marker } from "leaflet";
+import type { BBox, SiteRegion } from "@/features/site-settings/types";
 import type { Json } from "@/lib/types/supabase";
 import type { PostingShapeStatus } from "../config/status-config";
 
@@ -75,6 +76,35 @@ export interface PostingPageClientProps {
   eventTitle: string;
   isAdmin: boolean;
   isEventActive: boolean;
+  /** 管理画面で設定した対象地域（あれば地図をその周辺に限定する） */
+  region?: SiteRegion | null;
+  /** ポスター掲示板（対象区割り）が収まる範囲。あれば開いたときにこの範囲を表示する */
+  initialBBox?: BBox | null;
+  /** 世帯密度レイヤーのデータURL。null ならレイヤーを出さない */
+  householdsDataUrls?: HouseholdsDataUrls | null;
+}
+
+/** 世帯密度レイヤーのデータURL */
+export interface HouseholdsDataUrls {
+  /** 町丁単位の GeoJSON */
+  town: string;
+  /** 基本単位区の目次（HouseholdBlockIndex）。各ファイルはこのURLからの相対パス */
+  blockIndex: string;
+}
+
+/** 基本単位区の市区町村ごとのファイル1つ分 */
+export interface HouseholdBlockChunk {
+  /** 市区町村コード（5桁） */
+  city: string;
+  /** 目次からの相対パス */
+  file: string;
+  /** ファイル内の区画すべてを囲む範囲 */
+  bbox: BBox;
+  count: number;
+}
+
+export interface HouseholdBlockIndex {
+  chunks: HouseholdBlockChunk[];
 }
 
 // === Leaflet and Geoman Types ===

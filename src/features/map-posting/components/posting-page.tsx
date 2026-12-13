@@ -4,8 +4,11 @@ import type { Layer, Map as LeafletMap, Marker } from "leaflet";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { resolveCssColor } from "@/config/status-colors";
+import { isPointInBBox } from "@/features/site-settings/utils/region-geometry";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import { useCurrentLocation } from "@/lib/hooks/use-current-location";
+import { applyRegionToMap, fitToBBox } from "@/lib/map/region-layer";
 import type { Json } from "@/lib/types/supabase";
 import { logger } from "@/lib/utils/logger";
 import {
@@ -25,6 +28,7 @@ import {
   postingStatusConfig,
   postingStatusLabels,
 } from "../config/status-config";
+import { useHouseholdLayer } from "../hooks/use-household-layer";
 import { loadShapes as loadMapShapes } from "../loaders/posting-shapes-loaders";
 import type {
   GeomanEvent,
@@ -35,12 +39,14 @@ import type {
   PostingPageClientProps,
   TextCoordinates,
 } from "../types/posting-types";
+import { unwrapActionResult } from "../utils/action-result";
 import {
   countStatusesFromMarkers,
   createClusterIcon,
   createMarkerIcon,
 } from "../utils/cluster-icon";
 import { updateDisplayModeByArea } from "../utils/display-mode";
+import type { HouseholdCategory } from "../utils/household-density";
 import { createPostingLabelIcon } from "../utils/posting-label";
 import { applyStatusStyle, getShapeId } from "../utils/shape-layer-utils";
 import { PostingControlPanel } from "./posting-control-panel";
@@ -56,8 +62,34 @@ export default function PostingPageClient({
   eventTitle,
   isAdmin,
   isEventActive,
+  region = null,
+  initialBBox = null,
+  householdsDataUrls = null,
 }: PostingPageClientProps) {
   const [mapInstance, setMapInstance] = useState<LeafletMap | null>(null);
+
+  // 開いたときは、ポスター掲示板（対象区割り）のある範囲を表示する（なければ対象地域の全体）。
+  // 対象地域があれば、地図をその周辺に限定する
+  useEffect(() => {
+    if (!mapInstance || (!region && !initialBBox)) return;
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+    import("leaflet").then(({ default: L }) => {
+      if (cancelled) return;
+      if (region) {
+        cleanup = applyRegionToMap(L, mapInstance, region, {
+          fit: true,
+          fitBBox: initialBBox,
+        });
+      } else if (initialBBox) {
+        fitToBBox(L, mapInstance, initialBBox);
+      }
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [mapInstance, region, initialBBox]);
   const [showText, _setShowText] = useState(true);
   const textLayersRef = useRef<Set<Layer>>(new Set());
   const showTextRef = useRef(showText);
@@ -89,8 +121,12 @@ export default function PostingPageClient({
   // Ref to track isClusterMode for use in event handlers
   const isClusterModeRef = useRef(isClusterMode);
   // Current location hook
+  // 現在地が対象地域の外なら、開いたときに現在地へは飛ばない（地域の表示を優先する）
   const { currentPos, handleLocate } = useCurrentLocation(mapInstance, {
     flyToOnFirstLocation: true,
+    canFlyTo: region
+      ? ([lat, lng]) => isPointInBBox(lat, lng, region.bbox)
+      : undefined,
   });
   // Total posting count
   const [totalPostingCount, setTotalPostingCount] = useState<number>();
@@ -98,6 +134,37 @@ export default function PostingPageClient({
   const [showOnlyMine, setShowOnlyMine] = useState(false);
   // Ref to track showOnlyMine for use in event handlers
   const showOnlyMineRef = useRef(showOnlyMine);
+  // 国勢調査の世帯密度レイヤー
+  const [showHouseholds, setShowHouseholds] = useState(false);
+  // 凡例でチェックを外した区分（世帯密度の段階・世帯なし・データなし）
+  const [hiddenHouseholdCategories, setHiddenHouseholdCategories] = useState<
+    ReadonlySet<HouseholdCategory>
+  >(() => new Set());
+  const toggleHouseholdCategory = (category: HouseholdCategory) => {
+    setHiddenHouseholdCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(category)) next.delete(category);
+      else next.add(category);
+      return next;
+    });
+  };
+  const householdStatus = useHouseholdLayer(mapInstance, householdsDataUrls, {
+    visible: showHouseholds,
+    hiddenCategories: hiddenHouseholdCategories,
+    // 対象地域が設定されていれば、その範囲の区画だけを読み込んで出す
+    regionBBox: region?.bbox ?? null,
+  });
+
+  // 合計配布枚数。「自分のエリアのみ表示」のときは自分の図形だけを数える
+  const recomputeTotalPostingCount = useCallback(() => {
+    let total = 0;
+    for (const shape of Array.from(shapesDataRef.current.values())) {
+      if (!showOnlyMineRef.current || shape.user_id === userId) {
+        total += shape.posting_count || 0;
+      }
+    }
+    setTotalPostingCount(total);
+  }, [userId]);
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -175,15 +242,14 @@ export default function PostingPageClient({
     }
 
     // Recalculate total posting count based on filter
-    let total = 0;
-    for (const shape of Array.from(shapesDataRef.current.values())) {
-      const isOwner = shape.user_id === userId;
-      if (!showOnlyMine || isOwner) {
-        total += shape.posting_count || 0;
-      }
-    }
-    setTotalPostingCount(total);
-  }, [showOnlyMine, mapInstance, userId, isClusterMode]);
+    recomputeTotalPostingCount();
+  }, [
+    showOnlyMine,
+    mapInstance,
+    userId,
+    isClusterMode,
+    recomputeTotalPostingCount,
+  ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 初期化処理のため依存配列を最小限に保つ
   useEffect(() => {
@@ -338,10 +404,30 @@ export default function PostingPageClient({
               const layerToRemove = e.layer;
               setTimeout(() => mapInstance.removeLayer(layerToRemove), 0);
             }
+            // 作成直後から入力できるので、保存を待たずに入力の検知を始める
+            // （ポリゴンには付けない。付けると文字の表示切り替えでポリゴンが地図に直接出てしまう）
+            attachTextEvents(e.layer);
           }
 
-          const saved = await saveOrUpdateLayer(e.layer);
-          attachTextEvents(e.layer);
+          let saved: Awaited<ReturnType<typeof saveOrUpdateLayer>>;
+          try {
+            const pendingSave = saveOrUpdateLayer(e.layer);
+            e.layer._pendingSave = pendingSave;
+            saved = await pendingSave;
+          } catch (error) {
+            // 保存できなかった図形を地図に残すと、保存済みに見えてしまうので消す
+            console.error("Failed to save shape:", error);
+            mapInstance.removeLayer(e.layer);
+            textLayersRef.current.delete(e.layer);
+            toast.error(
+              error instanceof Error
+                ? `保存できませんでした: ${error.message}`
+                : "保存できませんでした",
+            );
+            return;
+          } finally {
+            e.layer._pendingSave = undefined;
+          }
 
           // For polygon shapes, track and attach click event
           if (shapeName !== "Text" && saved?.id) {
@@ -431,13 +517,33 @@ export default function PostingPageClient({
             return;
           }
 
+          if (sid) {
+            try {
+              await handleDeleteShape(sid, { layer });
+            } catch (error) {
+              // Geoman は先に地図から消しているので、削除できなかったら元に戻す。
+              // 入れ物（L.geoJSON）が今は地図に出ていない（引いて見ている）ときは、入れ物を出したときに戻る
+              console.error("Failed to delete shape:", error);
+              const container = polygonLayersRef.current.get(sid);
+              if (
+                !container ||
+                container === layer ||
+                mapInstance.hasLayer(container)
+              ) {
+                layer.addTo(mapInstance);
+              }
+              toast.error(
+                error instanceof Error
+                  ? `削除できませんでした: ${error.message}`
+                  : "削除できませんでした",
+              );
+              return;
+            }
+          }
+
           // Remove from text layers tracking if it's a text layer
           if (layer._isTextLayer) {
             textLayersRef.current.delete(layer);
-          }
-
-          if (sid) {
-            await handleDeleteShape(sid);
           }
           toast.success("図形を削除しました");
         }
@@ -445,7 +551,7 @@ export default function PostingPageClient({
 
       mapInstance.on("pm:update", async (e: GeomanEvent) => {
         if (e.layer) {
-          await saveOrUpdateLayer(e.layer);
+          await saveLayerChange(e.layer);
         }
       });
 
@@ -511,9 +617,10 @@ export default function PostingPageClient({
               layer = L.geoJSON(
                 shape.coordinates as unknown as GeoJSON.Polygon,
                 {
+                  // Leaflet のポリゴンは CSS 変数を解釈できないため実際の色に変換する
                   style: {
-                    color: statusConfig.color,
-                    fillColor: statusConfig.fillColor,
+                    color: resolveCssColor(statusConfig.color),
+                    fillColor: resolveCssColor(statusConfig.fillColor),
                     fillOpacity: statusConfig.fillOpacity,
                   },
                 },
@@ -653,10 +760,7 @@ export default function PostingPageClient({
         );
 
         // Calculate total posting count
-        const total = savedShapes.reduce((sum, shape) => {
-          return sum + (shape.posting_count || 0);
-        }, 0);
-        setTotalPostingCount(total);
+        recomputeTotalPostingCount();
       } catch (error) {
         console.error("Failed to load existing shapes:", error);
       }
@@ -689,23 +793,29 @@ export default function PostingPageClient({
     }
   `;
 
-  // 図形削除の共通処理
+  // 図形削除の共通処理（サーバーで削除できたら、地図と集計から取り除く）
   async function handleDeleteShape(
     shapeId: string,
-    options?: { layer?: Layer; removeFromMap?: boolean },
+    options?: { layer?: Layer },
   ): Promise<void> {
-    await deleteMapShape(shapeId);
+    unwrapActionResult(await deleteMapShape(shapeId));
 
-    // モーダルからの削除の場合はマップからレイヤーを削除
-    if (options?.removeFromMap) {
-      const layer = options.layer || polygonLayersRef.current.get(shapeId);
+    // 地図とレイヤーグループの両方から外す（グループに残ると、表示の切り替えで復活する）。
+    // 読み込んだ図形は L.geoJSON の入れ物に入っていて、削除ツールが渡すのは中のポリゴンなので、
+    // 渡されたレイヤーと、記録している入れ物の両方を外す
+    const tracked = polygonLayersRef.current.get(shapeId);
+    for (const layer of [options?.layer, tracked]) {
       if (layer && mapInstance) {
         mapInstance.removeLayer(layer);
-        // Also remove from polygon layer group
-        if (polygonLayerGroupRef.current) {
-          polygonLayerGroupRef.current.removeLayer(layer);
-        }
+        polygonLayerGroupRef.current?.removeLayer(layer);
       }
+    }
+
+    // 引いたときに出すクラスタのマーカーも外す
+    const marker = clusterMarkersRef.current.get(shapeId);
+    if (marker) {
+      markerClusterRef.current?.removeLayer(marker);
+      clusterMarkersRef.current.delete(shapeId);
     }
 
     // Remove posting count label if exists
@@ -718,6 +828,11 @@ export default function PostingPageClient({
     // Clean up tracking refs
     shapesDataRef.current.delete(shapeId);
     polygonLayersRef.current.delete(shapeId);
+    // ズームでの表示切り替えに使う一覧からも外す（残ると引いたときにマーカーが戻る）
+    shapesAreaInfoRef.current = shapesAreaInfoRef.current.filter(
+      (s) => s.id !== shapeId,
+    );
+    recomputeTotalPostingCount();
   }
 
   function attachTextEvents(layer: Layer) {
@@ -733,11 +848,17 @@ export default function PostingPageClient({
       layer._textDirty = true;
     });
 
-    layer.on("pm:textblur", () => {
-      if (layer._textDirty) {
-        layer._textDirty = false;
-        if (autoSave) saveOrUpdateLayer(layer);
+    layer.on("pm:textblur", async () => {
+      if (!layer._textDirty) return;
+      // 作成直後の保存がまだ終わっていなければ、終わって図形IDが決まってから更新する
+      // （待たずに保存すると、IDがないので同じ文字の図形がもう1つ作られてしまう）
+      if (layer._pendingSave) {
+        await layer._pendingSave.catch(() => undefined);
+        // 最初の保存に失敗した図形は地図から消しているので、保存しない
+        if (!getShapeId(layer)) return;
       }
+      layer._textDirty = false;
+      if (autoSave) saveLayerChange(layer);
     });
   }
 
@@ -775,13 +896,15 @@ export default function PostingPageClient({
     const shapeData = extractShapeData(layer);
     const sid = getShapeId(layer);
     if (sid) {
-      await updateMapShape(sid, {
-        coordinates: shapeData.coordinates,
-        properties: shapeData.properties,
-      });
+      unwrapActionResult(
+        await updateMapShape(sid, {
+          coordinates: shapeData.coordinates,
+          properties: shapeData.properties,
+        }),
+      );
       return undefined;
     }
-    const saved = await saveMapShape(shapeData);
+    const saved = unwrapActionResult(await saveMapShape(shapeData));
     propagateShapeId(layer, saved.id);
     return saved;
   }
@@ -805,9 +928,23 @@ export default function PostingPageClient({
     attachPersistenceEvents(layer);
   }
 
+  /** 形の変更を保存する。失敗したら知らせる（地図の形は保存前のままにならないので再読み込みを促す） */
+  async function saveLayerChange(layer: Layer): Promise<void> {
+    try {
+      await saveOrUpdateLayer(layer);
+    } catch (error) {
+      console.error("Failed to save shape change:", error);
+      toast.error(
+        error instanceof Error
+          ? `変更を保存できませんでした: ${error.message}（再読み込みすると保存済みの形に戻ります）`
+          : "変更を保存できませんでした。再読み込みしてください",
+      );
+    }
+  }
+
   async function onLayerChange(e: GeomanEvent): Promise<void> {
     const layer = e.layer || e.target;
-    if (layer) await saveOrUpdateLayer(layer);
+    if (layer) await saveLayerChange(layer);
   }
 
   function attachPersistenceEvents(layer: Layer): void {
@@ -914,13 +1051,9 @@ export default function PostingPageClient({
       }
 
       // Recalculate total posting count
-      let total = 0;
-      for (const shape of Array.from(shapesDataRef.current.values())) {
-        total += shape.posting_count || 0;
-      }
-      setTotalPostingCount(total);
+      recomputeTotalPostingCount();
     },
-    [mapInstance, isClusterMode],
+    [mapInstance, isClusterMode, recomputeTotalPostingCount],
   );
 
   return (
@@ -949,6 +1082,12 @@ export default function PostingPageClient({
         totalPostingCount={totalPostingCount}
         showOnlyMine={showOnlyMine}
         onShowOnlyMineChange={setShowOnlyMine}
+        householdLayerAvailable={!!householdsDataUrls}
+        showHouseholds={showHouseholds}
+        onShowHouseholdsChange={setShowHouseholds}
+        householdStatus={householdStatus}
+        hiddenHouseholdCategories={hiddenHouseholdCategories}
+        onToggleHouseholdCategory={toggleHouseholdCategory}
       />
 
       <style jsx global>{`
@@ -997,7 +1136,8 @@ export default function PostingPageClient({
 
         /* Posting count label styles */
         .posting-count-label {
-          background: rgba(16, 185, 129, 0.95);
+          /* 配布枚数ラベルは「配布完了」の色（管理画面で選択）に合わせる */
+          background: var(--status-done);
           color: white;
           font-size: 12px;
           font-weight: bold;
@@ -1056,7 +1196,7 @@ export default function PostingPageClient({
         isEventActive={isEventActive}
         onStatusUpdated={handleStatusUpdated}
         onDelete={async (id) => {
-          await handleDeleteShape(id, { removeFromMap: true });
+          await handleDeleteShape(id);
         }}
       />
     </>
