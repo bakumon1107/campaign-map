@@ -90,6 +90,25 @@ export interface HouseholdsDataUrls {
   town: string;
   /** 基本単位区の目次（HouseholdBlockIndex）。各ファイルはこのURLからの相対パス */
   blockIndex: string;
+  /** 市区町村の住民登録による町丁単位の GeoJSON（置いていなければ取得に失敗し、国勢調査だけを使う） */
+  local: string;
+  /** local の説明（HouseholdLocalMeta） */
+  localMeta: string;
+}
+
+/** 世帯密度の元データ。census: 国勢調査 / local: 市区町村の住民登録 */
+export type HouseholdSource = "census" | "local";
+
+/** 市区町村の住民登録データの説明（households-local.json） */
+export interface HouseholdLocalMeta {
+  /** 操作パネルに出す名前（例 "福岡市 登録人口"） */
+  label: string;
+  /** 時点（例 "2026-10-31"） */
+  asOf: string | null;
+  /** 地図右下に出す出典 */
+  attribution: string;
+  /** 注意書き（例 "日本人のみ（外国人を含まない）"） */
+  note?: string;
 }
 
 /** 基本単位区の市区町村ごとのファイル1つ分 */

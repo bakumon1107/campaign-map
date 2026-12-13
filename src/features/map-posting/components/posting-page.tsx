@@ -29,9 +29,11 @@ import {
   postingStatusLabels,
 } from "../config/status-config";
 import { useHouseholdLayer } from "../hooks/use-household-layer";
+import { useLocalHouseholdMeta } from "../hooks/use-local-household-meta";
 import { loadShapes as loadMapShapes } from "../loaders/posting-shapes-loaders";
 import type {
   GeomanEvent,
+  HouseholdSource,
   LeafletWindow,
   MapShape as MapShapeData,
   MarkerWithShape,
@@ -134,8 +136,19 @@ export default function PostingPageClient({
   const [showOnlyMine, setShowOnlyMine] = useState(false);
   // Ref to track showOnlyMine for use in event handlers
   const showOnlyMineRef = useRef(showOnlyMine);
-  // 国勢調査の世帯密度レイヤー
+  // 世帯密度レイヤー（国勢調査、または市区町村の住民登録）
   const [showHouseholds, setShowHouseholds] = useState(false);
+  // 住民登録データが置いてあれば、最初はそちらを出す
+  const localHouseholds = useLocalHouseholdMeta(
+    householdsDataUrls?.localMeta,
+    showHouseholds,
+  );
+  const [householdSourceChoice, setHouseholdSourceChoice] =
+    useState<HouseholdSource>("local");
+  const householdSource: HouseholdSource =
+    localHouseholds.meta && householdSourceChoice === "local"
+      ? "local"
+      : "census";
   // 凡例でチェックを外した区分（世帯密度の段階・世帯なし・データなし）
   const [hiddenHouseholdCategories, setHiddenHouseholdCategories] = useState<
     ReadonlySet<HouseholdCategory>
@@ -148,12 +161,23 @@ export default function PostingPageClient({
       return next;
     });
   };
-  const householdStatus = useHouseholdLayer(mapInstance, householdsDataUrls, {
-    visible: showHouseholds,
-    hiddenCategories: hiddenHouseholdCategories,
-    // 対象地域が設定されていれば、その範囲の区画だけを読み込んで出す
-    regionBBox: region?.bbox ?? null,
-  });
+  const householdLayerStatus = useHouseholdLayer(
+    mapInstance,
+    householdsDataUrls,
+    {
+      // 住民登録データの有無が分かるまで待ち、国勢調査を読んでから差し替えることを避ける
+      visible: showHouseholds && localHouseholds.status === "done",
+      source: householdSource,
+      localAttribution: localHouseholds.meta?.attribution,
+      hiddenCategories: hiddenHouseholdCategories,
+      // 対象地域が設定されていれば、その範囲の区画だけを読み込んで出す
+      regionBBox: region?.bbox ?? null,
+    },
+  );
+  const householdStatus =
+    showHouseholds && localHouseholds.status === "loading"
+      ? "loading"
+      : householdLayerStatus;
 
   // 合計配布枚数。「自分のエリアのみ表示」のときは自分の図形だけを数える
   const recomputeTotalPostingCount = useCallback(() => {
@@ -1086,6 +1110,9 @@ export default function PostingPageClient({
         showHouseholds={showHouseholds}
         onShowHouseholdsChange={setShowHouseholds}
         householdStatus={householdStatus}
+        localHouseholdMeta={localHouseholds.meta}
+        householdSource={householdSource}
+        onHouseholdSourceChange={setHouseholdSourceChoice}
         hiddenHouseholdCategories={hiddenHouseholdCategories}
         onToggleHouseholdCategory={toggleHouseholdCategory}
       />

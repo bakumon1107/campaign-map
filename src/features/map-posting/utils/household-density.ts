@@ -90,6 +90,13 @@ export function getDensityLegend(): Array<{ label: string; color: string }> {
   });
 }
 
+/** 住民登録データの時点（"2026-10-31"）を「2026年10月31日時点」にする。読めなければ null */
+export function formatHouseholdAsOf(asOf: string | null): string | null {
+  const m = asOf?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return `${m[1]}年${Number(m[2])}月${Number(m[3])}日時点`;
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")

@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { HEADER_HEIGHT } from "@/lib/constants/layout";
 import {
   HOUSEHOLD_EMPTY_OUTLINE_COLOR,
@@ -11,7 +11,12 @@ import {
 import type { HouseholdLayerStatus } from "../hooks/use-household-layer";
 import { getAllEvents } from "../loaders/posting-events-loaders";
 import type { PostingEvent } from "../services/posting-events";
+import type {
+  HouseholdLocalMeta,
+  HouseholdSource,
+} from "../types/posting-types";
 import {
+  formatHouseholdAsOf,
   getDensityLegend,
   type HouseholdCategory,
 } from "../utils/household-density";
@@ -31,12 +36,88 @@ interface PostingControlPanelProps {
   /** 凡例でチェックを外した区分 */
   hiddenHouseholdCategories?: ReadonlySet<HouseholdCategory>;
   onToggleHouseholdCategory?: (category: HouseholdCategory) => void;
+  /** 市区町村の住民登録データの説明。あれば元データを選べるようにする */
+  localHouseholdMeta?: HouseholdLocalMeta | null;
+  householdSource?: HouseholdSource;
+  onHouseholdSourceChange?: (source: HouseholdSource) => void;
+}
+
+/** 世帯密度の元データ（住民登録・国勢調査）の切り替え */
+function HouseholdSourcePicker({
+  meta,
+  value,
+  onChange,
+}: {
+  meta: HouseholdLocalMeta;
+  value: HouseholdSource;
+  onChange?: (source: HouseholdSource) => void;
+}) {
+  const asOf = formatHouseholdAsOf(meta.asOf);
+  const options: Array<{
+    source: HouseholdSource;
+    label: string;
+    note?: string;
+  }> = [
+    {
+      source: "local",
+      label: asOf ? `${meta.label}（${asOf}）` : meta.label,
+      note: meta.note,
+    },
+    { source: "census", label: "国勢調査（2025年）" },
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label="世帯数の元データ"
+      style={{
+        paddingLeft: "20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "2px",
+      }}
+    >
+      {options.map((option) => (
+        <Fragment key={option.source}>
+          <label
+            style={{
+              fontSize: "11px",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              cursor: "pointer",
+              color: value === option.source ? "#333" : "#666",
+              fontWeight: value === option.source ? "bold" : "normal",
+            }}
+          >
+            <input
+              type="radio"
+              name="household-source"
+              checked={value === option.source}
+              onChange={() => onChange?.(option.source)}
+              style={{ cursor: "pointer", margin: 0 }}
+            />
+            {option.label}
+          </label>
+          {option.note && (
+            <div
+              style={{ fontSize: "10px", color: "#666", paddingLeft: "17px" }}
+            >
+              ※{option.note}
+            </div>
+          )}
+        </Fragment>
+      ))}
+    </div>
+  );
 }
 
 function HouseholdLegend({
   hidden,
   onToggle,
+  showBlockHint,
 }: {
+  /** 寄せると街区（基本単位区）に切り替わる旨を出すか（国勢調査のときだけ） */
+  showBlockHint: boolean;
   hidden: ReadonlySet<HouseholdCategory>;
   onToggle?: (category: HouseholdCategory) => void;
 }) {
@@ -114,9 +195,11 @@ function HouseholdLegend({
         "世帯なし",
       )}
       {row("nodata", swatch(HOUSEHOLD_NO_DATA_COLOR, 0.4), "データなし")}
-      <div style={{ marginTop: "2px", color: "#666" }}>
-        寄せると街区ごとに表示
-      </div>
+      {showBlockHint && (
+        <div style={{ marginTop: "2px", color: "#666" }}>
+          寄せると街区ごとに表示
+        </div>
+      )}
     </div>
   );
 }
@@ -134,6 +217,9 @@ export function PostingControlPanel({
   householdStatus = "idle",
   hiddenHouseholdCategories = new Set(),
   onToggleHouseholdCategory,
+  localHouseholdMeta = null,
+  householdSource = "census",
+  onHouseholdSourceChange,
 }: PostingControlPanelProps) {
   const router = useRouter();
   const [events, setEvents] = useState<PostingEvent[]>([]);
@@ -353,8 +439,24 @@ export function PostingControlPanel({
               onChange={(e) => onShowHouseholdsChange?.(e.target.checked)}
               style={{ cursor: "pointer" }}
             />
-            世帯密度を表示（国勢調査）
+            世帯密度を表示
           </label>
+          {showHouseholds && localHouseholdMeta && (
+            <HouseholdSourcePicker
+              meta={localHouseholdMeta}
+              value={householdSource}
+              onChange={onHouseholdSourceChange}
+            />
+          )}
+          {showHouseholds &&
+            !localHouseholdMeta &&
+            householdStatus !== "loading" && (
+              <div
+                style={{ fontSize: "11px", color: "#666", paddingLeft: "20px" }}
+              >
+                国勢調査（2025年）
+              </div>
+            )}
           {showHouseholds && householdStatus === "loading" && (
             <div
               style={{ fontSize: "11px", color: "#666", paddingLeft: "20px" }}
@@ -376,6 +478,7 @@ export function PostingControlPanel({
           {/* 寄せて街区のデータを読み込んでいる間も、表示中の町丁の凡例は出しておく */}
           {showHouseholds && householdStatus !== "error" && (
             <HouseholdLegend
+              showBlockHint={householdSource === "census"}
               hidden={hiddenHouseholdCategories}
               onToggle={onToggleHouseholdCategory}
             />

@@ -4,7 +4,8 @@
  * 使い方:
  *   pnpm census:upload -- --level town    # 町丁単位（地図を引いて見るとき）
  *   pnpm census:upload -- --level block   # 基本単位区（市区町村ごとのファイルと目次）
- *   [--file <アップロードするファイル／基本単位区はフォルダ>]   # 省略時は census:build の既定の出力先
+ *   pnpm census:upload -- --level local   # 市区町村の住民登録（census:build-local の出力）
+ *   [--file <アップロードするファイル／基本単位区・住民登録はフォルダ>]   # 省略時は既定の出力先
  *
  * NEXT_PUBLIC_SUPABASE_URL と SUPABASE_SERVICE_ROLE_KEY を .env / .env.local から読む。
  */
@@ -17,9 +18,14 @@ import {
   HOUSEHOLDS_BLOCKS_DIR,
   HOUSEHOLDS_BLOCKS_INDEX_FILE,
   HOUSEHOLDS_BUCKET,
+  HOUSEHOLDS_LOCAL_META_PATH,
+  HOUSEHOLDS_LOCAL_OBJECT_PATH,
   HOUSEHOLDS_OBJECT_PATH,
 } from "../src/features/map-posting/constants/households";
-import type { HouseholdBlockIndex } from "../src/features/map-posting/types/posting-types";
+import type {
+  HouseholdBlockIndex,
+  HouseholdLocalMeta,
+} from "../src/features/map-posting/types/posting-types";
 
 if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
   dotenv.config({ path: ".env" });
@@ -29,6 +35,7 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
 const DEFAULT_FILES = {
   town: "census_data/output/households.geojson",
   block: "census_data/output/households-blocks",
+  local: "census_data/output",
 } as const;
 
 /** 壊れたファイルを上げないよう、最低限の形だけ確認して件数を返す */
@@ -81,7 +88,7 @@ async function main() {
 
   const level = values.level as keyof typeof DEFAULT_FILES;
   if (!(level in DEFAULT_FILES)) {
-    console.error("--level は town か block を指定してください");
+    console.error("--level は town・block・local のどれかを指定してください");
     process.exit(1);
   }
 
@@ -102,6 +109,30 @@ async function main() {
     const { body, count } = readFeatureCollection(source);
     const publicUrl = await upload(supabase, HOUSEHOLDS_OBJECT_PATH, body);
     console.log(`アップロードしました（${count}件）: ${publicUrl}`);
+    return;
+  }
+
+  if (level === "local") {
+    // 説明ファイルがあると画面がデータを読みに行くので、データを先に上げて説明を最後に上げる
+    const { body, count } = readFeatureCollection(
+      join(source, HOUSEHOLDS_LOCAL_OBJECT_PATH),
+    );
+    const metaBody = readFileSync(join(source, HOUSEHOLDS_LOCAL_META_PATH));
+    const meta = JSON.parse(metaBody.toString("utf-8")) as HouseholdLocalMeta;
+    if (!meta.label || !meta.attribution) {
+      throw new Error(
+        `${HOUSEHOLDS_LOCAL_META_PATH} に label と attribution がありません`,
+      );
+    }
+    await upload(supabase, HOUSEHOLDS_LOCAL_OBJECT_PATH, body);
+    const publicUrl = await upload(
+      supabase,
+      HOUSEHOLDS_LOCAL_META_PATH,
+      metaBody,
+    );
+    console.log(
+      `アップロードしました（${meta.label}・${meta.asOf ?? "時点不明"}・${count}件）: ${publicUrl}`,
+    );
     return;
   }
 
