@@ -30,14 +30,20 @@ export default function SimpleSignInForm({
         </p>
       )}
       <div className="space-y-2">
-        <Label htmlFor="email">メールアドレス</Label>
+        <Label htmlFor="loginId">ID</Label>
         <Input
-          id="email"
-          name="email"
-          type="email"
+          id="loginId"
+          name="loginId"
+          type="text"
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
         />
+        <p className="text-xs text-muted-foreground">
+          メールアドレスで登録した場合は、メールアドレスを入力してください
+        </p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">パスワード</Label>

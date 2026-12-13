@@ -22,7 +22,7 @@ export const test = base.extend<TestFixtures>({
 
   signedInPage: async ({ page, testUser }, use) => {
     await page.goto("/sign-in");
-    await page.fill('input[name="email"]', testUser.email);
+    await page.fill('input[name="loginId"]', testUser.email);
     await page.fill('input[name="password"]', testUser.password);
     await page.click('button[type="submit"]');
 

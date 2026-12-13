@@ -5,31 +5,45 @@
  * （知らない人に掲示板ステータスを書き換えられないようにするため）。
  *
  * 使い方:
+ *   pnpm run member:create -- --id taro --password '********' --name 山田太郎
+ *
+ *   ID の代わりにメールアドレスでも登録できる:
  *   pnpm run member:create -- --email taro@example.com --password '********' --name 山田太郎
  *
  *   管理者（管理画面を使える共有アカウント）を作る場合は --admin を付ける:
- *   pnpm run member:create -- --admin --email admin@example.com --password '************' --name 事務局
+ *   pnpm run member:create -- --admin --id admin --password '************' --name 事務局
  *
- * 必要な環境変数（.env / .env.local から読み込む）:
+ * 必要な環境変数（すでに設定されていればそれを使い、なければ .env / .env.local から読み込む）:
  *   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
  */
 import { createClient } from "@supabase/supabase-js";
 import { Command } from "commander";
 import dotenv from "dotenv";
+import { LOGIN_ID_RULE, toLoginEmail } from "../src/lib/utils/login-id";
 
-dotenv.config({ path: ".env" });
-dotenv.config({ path: ".env.local", override: true });
+if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  dotenv.config({ path: ".env" });
+  dotenv.config({ path: ".env.local", override: true });
+}
 
 const program = new Command()
-  .requiredOption("--email <email>", "ログインに使うメールアドレス")
+  .option("--id <id>", "ログインに使うID（半角英数字など3〜32文字）")
+  .option("--email <email>", "ID の代わりにログインに使うメールアドレス")
   .requiredOption("--password <password>", "初期パスワード（8文字以上）")
   .requiredOption("--name <name>", "更新履歴に表示する名前（50文字以内）")
   .option("--admin", "管理画面を使える管理者として作成する", false)
-  // `pnpm run member:create -- --email ...` の "--" がそのまま渡ってくるため取り除く
+  // `pnpm run member:create -- --id ...` の "--" がそのまま渡ってくるため取り除く
   .parse(process.argv.filter((arg) => arg !== "--"));
 
-const { email, password, name, admin } = program.opts<{
-  email: string;
+const {
+  id,
+  email: emailOption,
+  password,
+  name,
+  admin,
+} = program.opts<{
+  id?: string;
+  email?: string;
   password: string;
   name: string;
   admin: boolean;
@@ -54,6 +68,17 @@ async function main() {
   if (name.length > 50) {
     throw new Error("名前は50文字以内にしてください");
   }
+  if (Boolean(id) === Boolean(emailOption)) {
+    throw new Error("--id か --email のどちらか一方を指定してください");
+  }
+  if (id?.includes("@")) {
+    throw new Error("メールアドレスは --email で指定してください");
+  }
+  const email = toLoginEmail(id ?? emailOption ?? "");
+  if (!email) {
+    throw new Error(LOGIN_ID_RULE);
+  }
+  const loginLabel = id ? `ID: ${id.trim().toLowerCase()}` : email;
 
   const supabase = createClient(url, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -81,7 +106,7 @@ async function main() {
   }
 
   console.log(
-    `✓ ${name} (${email}) を${admin ? "管理者として" : ""}登録しました`,
+    `✓ ${name} (${loginLabel}) を${admin ? "管理者として" : ""}登録しました`,
   );
 }
 
