@@ -2,18 +2,24 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { toLoginEmail } from "@/lib/utils/login-id";
 import { getSafeReturnPath } from "@/lib/utils/return-url";
 
 export async function signInAction(
   _previousState: { error?: string; success?: boolean } | null,
   formData: FormData,
 ) {
-  const email = formData.get("email")?.toString();
+  const loginId = formData.get("loginId")?.toString() ?? "";
   const password = formData.get("password")?.toString();
   const returnUrl = formData.get("returnUrl")?.toString();
 
-  if (!email || !password) {
-    return { error: "メールアドレスとパスワードを入力してください" };
+  if (!loginId.trim() || !password) {
+    return { error: "IDとパスワードを入力してください" };
+  }
+
+  const email = toLoginEmail(loginId);
+  if (!email) {
+    return { error: "IDまたはパスワードが正しくありません" };
   }
 
   const supabase = createClient();
@@ -23,7 +29,7 @@ export async function signInAction(
   });
 
   if (error) {
-    return { error: "メールアドレスまたはパスワードが正しくありません" };
+    return { error: "IDまたはパスワードが正しくありません" };
   }
 
   // 外部サイトへ飛ばされないよう、サイト内のパスだけを戻り先にする

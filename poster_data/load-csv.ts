@@ -94,7 +94,10 @@ async function main() {
   const isLocal = url.hostname === "localhost";
 
   let dbUrl: string;
-  if (isLocal) {
+  if (process.env.SUPABASE_DB_URL) {
+    // 本番の接続文字列（Supabase の Connect → Session pooler）。地域でホスト名が変わるのでそのまま使う
+    dbUrl = process.env.SUPABASE_DB_URL;
+  } else if (isLocal) {
     // For local development, use the standard local postgres connection
     dbUrl = "postgresql://postgres:postgres@localhost:54322/postgres";
   } else {

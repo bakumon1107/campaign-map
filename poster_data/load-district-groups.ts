@@ -21,6 +21,10 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
 }
 
 function databaseUrl(): string {
+  // 本番の接続文字列（Supabase の Connect → Session pooler）。地域でホスト名が変わるのでそのまま使う
+  if (process.env.SUPABASE_DB_URL) {
+    return process.env.SUPABASE_DB_URL;
+  }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!supabaseUrl) {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL が設定されていません");
