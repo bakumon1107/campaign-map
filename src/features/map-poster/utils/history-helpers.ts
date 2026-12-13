@@ -5,7 +5,6 @@
 interface UserProfile {
   id: string;
   name: string | null;
-  address_prefecture: string | null;
 }
 
 interface StatusHistoryRecord {

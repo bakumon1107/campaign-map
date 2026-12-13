@@ -1,53 +1,32 @@
 # Supabase RLSテスト
 
-このディレクトリには、Supabaseのデータベースに対する行レベルセキュリティ（RLS）ポリシーのテストが含まれています。これらのテストはアプリケーションのセキュリティを確保するために重要です。
+公開キー（anon / authenticated）から、DB を直接読み書きできる範囲が想定どおりかを確かめるテストです。
+アプリの書き込みはすべてサーバー側から service_role で行うため、公開キーからの書き込みはどのテーブルにもできない前提です。
 
 ## テストの実行方法
 
-1. `.env.test`ファイルを設定する（本番環境ではなくテスト環境のSupabase情報を使用してください）
-2. 次のコマンドを実行します：
+ローカルの Supabase を起動した状態で、接続先を環境変数で渡して実行します。
+DB に負荷がかかり、並列だとテストデータが残ることがあるため、`--runInBand` で1つずつ流してください。
 
 ```sh
-npm run test:supabase
+NEXT_PUBLIC_SUPABASE_URL=... NEXT_PUBLIC_SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
+  pnpm exec jest tests/supabase --testEnvironment=node --coverage=false --runInBand
 ```
+
+本番の Supabase には向けないでください（テストユーザーやテストデータを作成・削除します）。
 
 ## テストの概要
 
-- `private-users.test.ts` - private_usersテーブルのRLSポリシーをテスト
-- `public-user-profiles.test.ts` - public_user_profilesテーブルのRLSポリシーをテスト
-- `achievements.test.ts` - achievementsテーブルのRLSポリシーをテスト
-- `missions.test.ts` - missionsテーブルのRLSポリシーをテスト
+- `poster-boards.test.ts` - 掲示板は誰でも読めるが書き込めないこと、更新履歴はログイン済みのときだけ読めること
+- `posting-shapes.test.ts` - ポスティングの範囲は公開キーから読み書きできないこと
+- `public-user-profiles.test.ts` - 表示名は誰でも読めるが、本人も含めて直接は変えられないこと
 
-## RLSポリシーの説明
+## 公開キーから読めるもの
 
-このアプリケーションでは以下のRLSポリシーが実装されています：
-
-### private_users
-- **insert_own_user**: 認証済みユーザーのみが自分のレコードを挿入可能
-- **select_own_user**: 認証済みユーザーのみが自分のレコードを参照可能
-- **update_own_user**: 認証済みユーザーのみが自分のレコードを更新可能
-
-### public_user_profiles
-- **select_all_public_user_profiles**: すべてのユーザーがすべてのレコードを参照可能
-- 直接の挿入・更新・削除はできない（トリガーで自動更新される）
-
-### achievements
-- **insert_own_achievement**: 認証済みユーザーのみが自分の達成を記録可能
-- **select_all_achievements**: すべてのユーザーがすべての達成記録を参照可能
-
-### missions
-- **select_all_missions**: すべてのユーザーがすべてのミッションを参照可能
-- 挿入・更新・削除のポリシーはない（管理者のみが可能）
-
-## 新しいテーブルのテスト追加方法
-
-1. `tests/rls`ディレクトリに新しいテストファイルを作成します
-2. `utils.ts`の関数を使用してテストユーザーを作成・管理します
-3. テーブルごとのRLSポリシーに応じたテストを記述します
-4. テストを実行して結果を確認します
-
-## 注意事項
-
-- テストはテスト用のデータベースで実行してください
-- テスト中にデータベースにテストデータが作成されますが、テスト後にクリーンアップされます
-- テスト用のユーザーも自動的に作成・削除されます
+| テーブル | 匿名 | ログイン済み |
+|---|---|---|
+| `poster_boards` | 読める | 読める |
+| `poster_board_status_history` | 読めない | 読める |
+| `posting_events` | 読める | 読める |
+| `public_user_profiles` | 読める | 読める |
+| それ以外（`posting_shapes`、`site_settings` など） | 読めない | 読めない |

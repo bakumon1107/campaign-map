@@ -53,7 +53,6 @@ describe("public_user_profiles テーブルのRLSテスト", () => {
       .insert({
         id: crypto.randomUUID(),
         name: "Anonymous User",
-        address_prefecture: "東京都",
         created_at: new Date().toISOString(),
       });
 
@@ -67,7 +66,6 @@ describe("public_user_profiles テーブルのRLSテスト", () => {
       .insert({
         id: crypto.randomUUID(),
         name: "Test User Direct Insert",
-        address_prefecture: "東京都",
         created_at: new Date().toISOString(),
       });
 

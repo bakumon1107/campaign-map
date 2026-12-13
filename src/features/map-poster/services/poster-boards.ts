@@ -8,11 +8,7 @@ import type { BBox } from "@/features/site-settings/types";
 import { isTargetDistrictIn } from "@/features/site-settings/utils/merge-settings";
 import { createAdminClient } from "@/lib/supabase/adminClient";
 import type { Database } from "@/lib/types/supabase";
-import type {
-  BoardStatus,
-  PosterBoard,
-  PosterBoardTotal,
-} from "../types/poster-types";
+import type { BoardStatus, PosterBoard } from "../types/poster-types";
 import { getPosterBoardStats as getPosterBoardStatsUseCase } from "../use-cases/get-poster-board-stats";
 import {
   buildSummaryFromAggregatedRows,
@@ -447,30 +443,6 @@ export async function getPosterBoardSummaryByPrefecture(): Promise<
     aggregatedData,
     (row) => row.prefecture,
   );
-}
-
-// 特定の都道府県の掲示板総数を取得
-export async function getPosterBoardTotalByPrefecture(
-  prefecture: string,
-): Promise<PosterBoardTotal | null> {
-  const supabase = await createAdminClient();
-
-  const { data, error } = await supabase
-    .from("poster_board_totals")
-    .select("*")
-    .eq(
-      "prefecture",
-      prefecture as Database["public"]["Enums"]["poster_prefecture_enum"],
-    )
-    .is("city", null) // 都道府県レベルのデータのみ
-    .single();
-
-  if (error) {
-    console.error("Error fetching poster board total for prefecture:", error);
-    return null;
-  }
-
-  return data;
 }
 
 // 区割りのまとめ方（選挙区など）を取得。未設定・取得失敗なら空（一覧は区割りをそのまま並べる）

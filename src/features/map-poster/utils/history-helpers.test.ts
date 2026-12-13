@@ -1,16 +1,8 @@
 import { mapUserToHistory } from "./history-helpers";
 
 describe("mapUserToHistory", () => {
-  const userA = {
-    id: "user-a",
-    name: "ユーザーA",
-    address_prefecture: "東京都",
-  };
-  const userB = {
-    id: "user-b",
-    name: "ユーザーB",
-    address_prefecture: "大阪府",
-  };
+  const userA = { id: "user-a", name: "ユーザーA" };
+  const userB = { id: "user-b", name: "ユーザーB" };
 
   it("履歴レコードにユーザー情報を付加する", () => {
     const history = [
@@ -61,10 +53,7 @@ describe("mapUserToHistory", () => {
     const history = [
       { user_id: "user-a", board_id: "board-1", status: "done" },
     ];
-    const userMap = new Map<
-      string,
-      { id: string; name: string | null; address_prefecture: string | null }
-    >();
+    const userMap = new Map<string, { id: string; name: string | null }>();
 
     const result = mapUserToHistory(history, userMap);
     expect(result).toEqual([

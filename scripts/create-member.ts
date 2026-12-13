@@ -73,7 +73,7 @@ async function main() {
   // 更新履歴に表示する名前
   const { error: profileError } = await supabase
     .from("public_user_profiles")
-    .upsert({ id: data.user.id, name, address_prefecture: "" });
+    .upsert({ id: data.user.id, name });
   if (profileError) {
     throw new Error(
       `アカウントは作成しましたが、名前の登録に失敗しました: ${profileError.message}`,
