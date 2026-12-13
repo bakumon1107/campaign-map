@@ -10,6 +10,14 @@ export const HOUSEHOLDS_OBJECT_PATH = "households.geojson";
 export const HOUSEHOLDS_BLOCKS_DIR = "households-blocks";
 export const HOUSEHOLDS_BLOCKS_INDEX_FILE = "index.json";
 
+/**
+ * 市区町村が公開している住民登録の町丁別世帯数（census_data/build-local-households.ts で作成）。
+ * 国勢調査の町丁の境界に結びつけたもの。置いてあれば、地図ではこちらを最初に出す。
+ * 説明ファイル（名前・時点・出典）は小さいので、レイヤーを出す前に読む。
+ */
+export const HOUSEHOLDS_LOCAL_OBJECT_PATH = "households-local.geojson";
+export const HOUSEHOLDS_LOCAL_META_PATH = "households-local.json";
+
 /** このズーム以上で基本単位区に切り替える（それ未満は町丁） */
 export const HOUSEHOLD_BLOCK_MIN_ZOOM = 14;
 

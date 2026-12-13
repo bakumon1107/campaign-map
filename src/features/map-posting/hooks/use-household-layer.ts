@@ -21,6 +21,7 @@ import {
 import type {
   HouseholdBlockChunk,
   HouseholdBlockIndex,
+  HouseholdSource,
   HouseholdsDataUrls,
 } from "../types/posting-types";
 import {
@@ -114,11 +115,26 @@ export interface UseHouseholdLayerOptions {
   hiddenCategories?: ReadonlySet<HouseholdCategory>;
   /** 対象地域の範囲。設定されていれば、この範囲にかかる区画だけを読み込んで出す */
   regionBBox?: BBox | null;
+  /** 元データ。local は市区町村の住民登録（町丁単位のみ） */
+  source?: HouseholdSource;
+  /** local のときに地図右下に出す出典 */
+  localAttribution?: string;
+}
+
+/** 1つのファイルで全体を出すレイヤー（国勢調査の町丁・住民登録）の読み込み状態 */
+interface SingleLayerSlot {
+  layer: HouseholdGroup | null;
+  loading: Promise<HouseholdGroup | null> | null;
+}
+
+function emptySlot(): SingleLayerSlot {
+  return { layer: null, loading: null };
 }
 
 /**
- * 国勢調査の世帯密度レイヤーを地図に出し入れする。
- * 地図を引いているときは町丁、寄せたときは基本単位区（街区に近い単位）を出す。
+ * 世帯密度レイヤーを地図に出し入れする。
+ * 国勢調査は、地図を引いているときは町丁、寄せたときは基本単位区（街区に近い単位）を出す。
+ * 住民登録（source: local）はどのズームでも町丁で出す。
  * 基本単位区は市区町村ごとのファイルに分かれていて、対象地域と今見ている範囲にかかるものだけを読み込む。
  * 読み込んだデータは画面を離れるまで持ち、以降は付け外しだけする。
  */
@@ -129,10 +145,12 @@ export function useHouseholdLayer(
     visible,
     hiddenCategories = new Set(),
     regionBBox = null,
+    source = "census",
+    localAttribution,
   }: UseHouseholdLayerOptions,
 ): HouseholdLayerStatus {
-  const townRef = useRef<HouseholdGroup | null>(null);
-  const townLoadingRef = useRef<Promise<HouseholdGroup | null> | null>(null);
+  const townRef = useRef<SingleLayerSlot>(emptySlot());
+  const localRef = useRef<SingleLayerSlot>(emptySlot());
   /** 読み込んだ市区町村ごとの基本単位区をまとめて地図に載せるレイヤー */
   const blockGroupRef = useRef<HouseholdGroup | null>(null);
   const chunkLayersRef = useRef(new Map<string, HouseholdGroup>());
@@ -151,6 +169,7 @@ export function useHouseholdLayer(
 
   const townUrl = urls?.town;
   const blockIndexUrl = urls?.blockIndex;
+  const localUrl = urls?.local;
   // 配列は描画のたびに作り直されるので、値で比べられるよう文字列にしておく
   const regionKey = regionBBox ? regionBBox.join(",") : "";
   const region = useMemo(
@@ -214,28 +233,45 @@ export function useHouseholdLayer(
     [map, region],
   );
 
-  const loadTown = useCallback((): Promise<HouseholdGroup | null> => {
-    if (townRef.current) return Promise.resolve(townRef.current);
-    if (townLoadingRef.current) return townLoadingRef.current;
-    if (!townUrl) return Promise.resolve(null);
-    const promise = (async () => {
-      try {
-        const layer = await buildLayer(
-          await fetchJson(townUrl),
-          HOUSEHOLD_LAYER_ATTRIBUTION,
-        );
-        townRef.current = layer;
-        return layer;
-      } catch (error) {
-        console.error("Failed to load household data (town):", error);
-        return null;
-      } finally {
-        townLoadingRef.current = null;
-      }
-    })();
-    townLoadingRef.current = promise;
-    return promise;
-  }, [townUrl, buildLayer]);
+  /** 1つのファイルで全体を出すレイヤーを読み込む（読み込み済み・読み込み中なら使い回す） */
+  const loadSingle = useCallback(
+    (
+      slot: SingleLayerSlot,
+      url: string | undefined,
+      attribution: string | undefined,
+      label: string,
+    ): Promise<HouseholdGroup | null> => {
+      if (slot.layer) return Promise.resolve(slot.layer);
+      if (slot.loading) return slot.loading;
+      if (!url) return Promise.resolve(null);
+      const promise = (async () => {
+        try {
+          const layer = await buildLayer(await fetchJson(url), attribution);
+          slot.layer = layer;
+          return layer;
+        } catch (error) {
+          console.error(`Failed to load household data (${label}):`, error);
+          return null;
+        } finally {
+          slot.loading = null;
+        }
+      })();
+      slot.loading = promise;
+      return promise;
+    },
+    [buildLayer],
+  );
+
+  const loadTown = useCallback(
+    () =>
+      loadSingle(townRef.current, townUrl, HOUSEHOLD_LAYER_ATTRIBUTION, "town"),
+    [loadSingle, townUrl],
+  );
+
+  const loadLocal = useCallback(
+    () => loadSingle(localRef.current, localUrl, localAttribution, "local"),
+    [loadSingle, localUrl, localAttribution],
+  );
 
   const loadIndex = useCallback((): Promise<HouseholdBlockIndex | null> => {
     if (!blockIndexUrl) return Promise.resolve(null);
@@ -316,30 +352,50 @@ export function useHouseholdLayer(
         if (layer && !blockGroup.hasLayer(layer)) blockGroup.addLayer(layer);
       }
       // 読み込みが終わるまでは町丁を出したままにし、終わってから差し替える
-      detach(townRef.current);
+      detach(townRef.current.layer);
+      detach(localRef.current.layer);
       if (!map.hasLayer(blockGroup)) blockGroup.addTo(map);
       const failed = targets.length > 0 && layers.every((l) => !l);
       setStatus(failed ? "error" : "ready");
       return true;
     };
 
-    const showTown = async () => {
-      if (!townRef.current) setStatus("loading");
-      const town = await loadTown();
+    /** 1つのファイルで全体を出すレイヤー（国勢調査の町丁・住民登録）に切り替える */
+    const showSingle = async (
+      slot: SingleLayerSlot,
+      load: () => Promise<HouseholdGroup | null>,
+      others: Array<HouseholdGroup | null>,
+    ) => {
+      if (!slot.layer) setStatus("loading");
+      const layer = await load();
       if (cancelled) return;
-      if (!town) {
+      if (!layer) {
         setStatus("error");
         return;
       }
-      detach(blockGroupRef.current);
-      if (!map.hasLayer(town)) town.addTo(map);
+      for (const other of others) detach(other);
+      if (!map.hasLayer(layer)) layer.addTo(map);
       setStatus("ready");
     };
 
+    const showTown = () =>
+      showSingle(townRef.current, loadTown, [
+        blockGroupRef.current,
+        localRef.current.layer,
+      ]);
+
     const apply = async () => {
       if (!visible) {
-        detach(townRef.current);
+        detach(townRef.current.layer);
         detach(blockGroupRef.current);
+        detach(localRef.current.layer);
+        return;
+      }
+      if (source === "local") {
+        await showSingle(localRef.current, loadLocal, [
+          townRef.current.layer,
+          blockGroupRef.current,
+        ]);
         return;
       }
       if (getHouseholdLevel(view.zoom, blockAvailable) === "block") {
@@ -357,9 +413,11 @@ export function useHouseholdLayer(
     townUrl,
     view,
     visible,
+    source,
     blockAvailable,
     region,
     loadTown,
+    loadLocal,
     loadIndex,
     loadChunk,
   ]);
@@ -374,12 +432,16 @@ export function useHouseholdLayer(
   useEffect(() => {
     return () => {
       if (map) {
-        for (const layer of [townRef.current, blockGroupRef.current]) {
+        for (const layer of [
+          townRef.current.layer,
+          blockGroupRef.current,
+          localRef.current.layer,
+        ]) {
           if (layer && map.hasLayer(layer)) map.removeLayer(layer);
         }
       }
-      townRef.current = null;
-      townLoadingRef.current = null;
+      townRef.current = emptySlot();
+      localRef.current = emptySlot();
       blockGroupRef.current = null;
       chunkLayersRef.current = new Map();
       chunkLoadingRef.current = new Map();

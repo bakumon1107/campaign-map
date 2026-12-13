@@ -25,6 +25,7 @@
     "poster:load-district-groups": "tsx poster_data/load-district-groups.ts",
     "poster:check-coordinates": "tsx poster_data/check-coordinates.ts",
     "census:build": "tsx census_data/build-households.ts",
+    "census:build-local": "tsx census_data/build-local-households.ts",
     "census:upload": "tsx census_data/upload-households.ts",
     "poster:auto-load": "tsx poster_data/auto-load-from-drive.ts && pnpm run poster:mask-names",
     "poster:auto-load:log": "./poster_data/auto-load-with-log.sh && pnpm run poster:mask-names",
