@@ -1519,7 +1519,6 @@
   {"pdf": "01-1_higashi.pdf", "page": 19, "pno": 8, "bno": 3, "x": 684.0, "y": 1605.9},
   {"pdf": "01-1_higashi.pdf", "page": 54, "pno": 44, "bno": 4, "x": 1094.3, "y": 693.6},
   {"pdf": "05-1_jounan.pdf", "page": 12, "pno": 4, "bno": 4, "x": 295.6, "y": 1180.9},
-  {"pdf": "01-1_higashi.pdf", "page": 23, "pno": 13, "bno": 6, "x": 1302.7, "y": 791.7},
   {"pdf": "02-1_hakata.pdf", "page": 27, "pno": 14, "bno": 3, "x": 1304.0, "y": 1093.7},
   {"pdf": "02-1_hakata.pdf", "page": 30, "pno": 17, "bno": 1, "x": 1178.2, "y": 1136.1},
   {"pdf": "02-1_hakata.pdf", "page": 30, "pno": 17, "bno": 7, "x": 955.0, "y": 1125.0},
@@ -1539,6 +1538,7 @@
   {"pdf": "02-1_hakata.pdf", "page": 31, "pno": 18, "bno": 1, "x": 1432.5, "y": 501.5},
   {"pdf": "03-1_chuou.pdf", "page": 15, "pno": 7, "bno": 7, "x": 1428.6, "y": 1154.3},
   {"pdf": "03-1_chuou.pdf", "page": 20, "pno": 12, "bno": 7, "x": 1128.2, "y": 1048.0},
+  {"pdf": "03-1_chuou.pdf", "page": 23, "pno": 15, "bno": 6, "x": 769.6, "y": 1506.5},
   {"pdf": "03-1_chuou.pdf", "page": 26, "pno": 18, "bno": 8, "x": 1495.1, "y": 2055.2},
   {"pdf": "04-1_minami.pdf", "page": 8, "pno": 2, "bno": 3, "x": 454.3, "y": 1066.3},
   {"pdf": "04-1_minami.pdf", "page": 16, "pno": 9, "bno": 1, "x": 576.6, "y": 1401.2},
@@ -1549,5 +1549,7 @@
   {"pdf": "04-1_minami.pdf", "page": 47, "pno": 36, "bno": 5, "x": 699.5, "y": 1472.5},
   {"pdf": "05-1_jounan.pdf", "page": 21, "pno": 12, "bno": 6, "x": 477.3, "y": 874.7},
   {"pdf": "06-1_sawara.pdf", "page": 47, "pno": 34, "bno": 10, "x": 1334.2, "y": 1835.8, "force": true},
-  {"pdf": "07-1_nishi.pdf", "page": 14, "pno": 4, "bno": 7, "x": 978.5, "y": 616.5}
+  {"pdf": "07-1_nishi.pdf", "page": 14, "pno": 4, "bno": 7, "x": 978.5, "y": 616.5},
+  {"pdf": "01-1_higashi.pdf", "page": 30, "pno": 20, "bno": 7, "x": 1367.9, "y": 993.7},
+  {"pdf": "01-1_higashi.pdf", "page": 52, "pno": 42, "bno": 5, "x": 315.7, "y": 1122.4}
 ]
