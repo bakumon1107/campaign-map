@@ -29,9 +29,18 @@ export async function getPosterBoardsMinimalByDistrict(district: string) {
   const supabase = await createAdminClient();
 
   // 全データを取得するためページネーションを使用
+  // row_number は投票区ジャンプの並び順（取り込んだ CSV の行順）に使う
   const allBoards: Pick<
     PosterBoard,
-    "id" | "lat" | "long" | "status" | "name" | "address" | "city" | "number"
+    | "id"
+    | "lat"
+    | "long"
+    | "status"
+    | "name"
+    | "address"
+    | "city"
+    | "number"
+    | "row_number"
   >[] = [];
   let hasMore = true;
   let rangeStart = 0;
@@ -40,7 +49,7 @@ export async function getPosterBoardsMinimalByDistrict(district: string) {
   while (hasMore) {
     const { data, error } = await supabase
       .from("poster_boards")
-      .select("id,lat,long,status,name,address,city,number")
+      .select("id,lat,long,status,name,address,city,number,row_number")
       .eq("district", district)
       .not("lat", "is", null) // 座標なしを除外
       .not("long", "is", null) // 座標なしを除外
