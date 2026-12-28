@@ -1443,6 +1443,7 @@
   {"pdf": "01-1_higashi.pdf", "page": 17, "pno": 7, "bno": 5, "x": 1172.0, "y": 598.5},
   {"pdf": "01-1_higashi.pdf", "page": 17, "pno": 7, "bno": 7, "x": 1271.0, "y": 432.9},
   {"pdf": "01-1_higashi.pdf", "page": 17, "pno": 7, "bno": 8, "x": 649.9, "y": 330.8},
+  {"pdf": "01-1_higashi.pdf", "page": 15, "pno": 7, "bno": 8, "x": 1163.0, "y": 1322.0, "force": true},
   {"pdf": "01-1_higashi.pdf", "page": 34, "pno": 24, "bno": 7, "x": 431.0, "y": 631.7},
   {"pdf": "04-1_minami.pdf", "page": 25, "pno": 17, "bno": 3, "x": 546.0, "y": 753.5},
   {"pdf": "04-1_minami.pdf", "page": 25, "pno": 17, "bno": 1, "x": 398.1, "y": 603.9},
