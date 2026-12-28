@@ -2,7 +2,7 @@
 
 import L from "leaflet";
 import "leaflet.markercluster";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
@@ -24,8 +24,13 @@ import {
   createPieSegments,
   statusColors,
 } from "../utils/marker-icons";
+import {
+  groupBoardsByPrecinct,
+  type PrecinctGroup,
+} from "../utils/precinct-groups";
 import { PosterBoardFilter } from "./poster-board-filter";
 import { PosterBoardSearch } from "./poster-board-search";
+import { PrecinctJump } from "./precinct-jump";
 
 // Fix Leaflet default marker icon issue with Next.js
 // biome-ignore lint/suspicious/noExplicitAny: Leaflet internal API
@@ -525,6 +530,19 @@ export default function PosterMapWithCluster({
     }
   };
 
+  // 投票区の一覧（絞り込みに関係なく、区の全掲示板から作る）
+  const precinctGroups = useMemo(() => groupBoardsByPrecinct(boards), [boards]);
+
+  // 選んだ投票区の掲示板が収まる範囲へ地図を移動する
+  const handlePrecinctJump = (group: PrecinctGroup) => {
+    if (!mapRef.current) return;
+    mapRef.current.flyToBounds(L.latLngBounds(group.bounds), {
+      padding: [48, 48],
+      maxZoom: 17,
+      duration: 1,
+    });
+  };
+
   // フルスクリーンモードの切り替え
   const toggleFullscreen = () => {
     setIsFullscreen(!isFullscreen);
@@ -596,6 +614,8 @@ export default function PosterMapWithCluster({
         boards={filteredBoards}
         onSelect={handleSearchSelect}
       />
+
+      <PrecinctJump groups={precinctGroups} onJump={handlePrecinctJump} />
 
       {/* フルスクリーンボタン */}
       {!isFullscreen && (
