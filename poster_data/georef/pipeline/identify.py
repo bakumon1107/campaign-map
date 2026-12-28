@@ -286,7 +286,7 @@ for d in csv.DictReader(open("reg_dots.csv", encoding="utf-8")):
 print("added pattern-matched dots", added, "rejected (not a full-size dot)", rejected_pattern)
 
 # 目で読んだ点（OCR がラベルを読めなかったページ用）。MANUAL_OBS = JSON
-# [{"pdf", "page", "pno", "bno", "x", "y"[, "ward"]}, ...]（x, y は 220dpi のページ画素）。
+# [{"pdf", "page", "pno", "bno", "x", "y"[, "ward"][, "force"]}, ...]（x, y は 220dpi のページ画素）。
 # 同じページ・同じ掲示場の自動の読みより優先する。同じ位置（12 画素以内）にある自動の読みは
 # 誤読（例: 37-1 を 37-7 と読む）とみなして消す
 manual_path = os.environ.get("MANUAL_OBS")
@@ -304,7 +304,8 @@ if manual_path:
         os_[:] = [o for o in os_ if (o["ward"], o["pno"], o["bno"]) != key
                   and math.hypot(o["x"] - mx, o["y"] - my) >= 12]
         os_.append(dict(pdf=m["pdf"], page=page, ward=ward, pno=key[1], bno=key[2], x=float(m["x"]),
-                        y=float(m["y"]), dx="", dy="", raw=f"({key[1]}-{key[2]})", src="label"))
+                        y=float(m["y"]), dx="", dy="", raw=f"({key[1]}-{key[2]})", src="label",
+                        force=bool(m.get("force"))))
         n_manual += 1
     print("manual dots", n_manual)
 obs = [o for os_ in by_page.values() for o in os_]
@@ -342,6 +343,15 @@ if fits_path:
         if t.get("r"):
             ROT[(r["pdf"], int(r["page"]))] = t["r"]
     print("pages with fitted transform", len(ROAD), "rotated", len(ROT))
+# 地図と照合していないページの仮の変換を固定する。PAGE_FROZEN = CSV（pdf,page,s,a,b,q）。
+# 仮の変換は元データ・住所検索の座標に合わせて毎回求め直すので、点の読みを直す（manual_obs）と
+# 元データの誤差まで拾ってページ全体が数十 m ずれる。目で確かめた版の変換に固定してデグレを防ぐ
+FROZEN = {}
+frozen_path = os.environ.get("PAGE_FROZEN")
+if frozen_path:
+    for r in csv.DictReader(open(frozen_path, encoding="utf-8")):
+        FROZEN[(r["pdf"], int(r["page"]))] = (float(r["s"]), float(r["a"]), float(r["b"]), float(r["q"]))
+    print("pages with frozen provisional transform", len(FROZEN))
 # 略図の挿入図（別縮尺の小さな地図）。PAGE_INSETS = CSV（pdf,page,x0,y0,x1,y1,json）。
 # 範囲（ページ画素）の中の点には、本図の変換でなく挿入図の変換をかける
 INSETS = defaultdict(list)
@@ -370,6 +380,11 @@ for (pdf, page), os_ in sorted(by_page.items()):
         if p and not inset_of(pdf, page, o["x"], o["y"]):
             pts.append((o["x"], o["y"] * q, p[0][0], p[0][1], p[1]))
     sol, r = fit(pts) if len(pts) >= 3 else (None, None)
+    if (pdf, page) in FROZEN and (pdf, page) not in ROAD:
+        s_, a_, b_, q = FROZEN[(pdf, page)]
+        sol = (s_, a_, b_)
+        r = np.array([math.dist(page_en(s_, a_, b_, q, x, yq / q), (pe, pn)) for x, yq, pe, pn, _ in pts]) \
+            if pts else np.array([0.0])
     if sol is None and (pdf, page) in ROAD:
         # 住所と照合できる点が少なくても、位置合わせを確かめたページ変換があればそれを使う
         sol, r = ROAD[(pdf, page)][:3], np.array([0.0])
@@ -404,15 +419,17 @@ for (pdf, page), os_ in sorted(by_page.items()):
         o["main"] = o["pno"] == main_pno
         # 隣の区の掲示場が描き込まれていることがある（投票区番号は区ごと）。
         # PDFの区として大きく外れ、別の区の同じ番号なら近いときは、そちらに付け替える
-        if o["resid"] != "" and o["resid"] > 300:
+        if o["resid"] != "" and o["resid"] > 300 and not o.get("force"):
             for w in set(WARD.values()) - {o["ward"]}:
                 p = prior((w, o["pno"], o["bno"]))
                 if p and math.dist((e, n), p[0]) < 150:
                     o["ward"], o["resid"], o["main"] = w, round(math.dist((e, n), p[0]), 1), False
                     o["reassigned"] = True
                     break
-        # 事前座標から150m以上離れた観測は、そのページの主な投票区のものだけ使う（誤読・取り違え対策）
-        if ok and (o["resid"] == "" or o["resid"] < 150 or o["main"]):
+        # 事前座標から150m以上離れた観測は、そのページの主な投票区のものだけ使う（誤読・取り違え対策）。
+        # manual_obs で "force": true を付けた点は、主な投票区でなくても使う
+        # （ページの主な投票区が同数で別の区に決まったとき用。付けない点は従来どおり）
+        if ok and (o["resid"] == "" or o["resid"] < 150 or o["main"] or o.get("force")):
             positions[(o["ward"], o["pno"], o["bno"])].append((e, n, med, o["src"], o["main"]))
     if ok:
         page_fit[(pdf, page)] = (s, a, b, q, med, sorted(cnt))
