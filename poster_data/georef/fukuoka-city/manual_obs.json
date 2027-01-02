@@ -1567,5 +1567,6 @@
   {"pdf": "04-1_minami.pdf", "page": 33, "pno": 24, "bno": 1, "x": 954.4, "y": 364.0},
   {"pdf": "04-1_minami.pdf", "page": 33, "pno": 24, "bno": 3, "x": 1150.6, "y": 1088.1},
   {"pdf": "04-1_minami.pdf", "page": 33, "pno": 26, "bno": 7, "x": 399.9, "y": 1389.9},
-  {"pdf": "04-1_minami.pdf", "page": 36, "pno": 26, "bno": 7, "x": 1187.5, "y": 1576.9}
+  {"pdf": "04-1_minami.pdf", "page": 36, "pno": 26, "bno": 7, "x": 1187.5, "y": 1576.9},
+  {"pdf": "05-1_jounan.pdf", "page": 12, "pno": 4, "bno": 1, "x": 1054.1, "y": 332.5}
 ]
