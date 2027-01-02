@@ -1583,5 +1583,14 @@
   {"pdf": "06-1_sawara.pdf", "page": 54, "pno": 38, "bno": 1, "x": 334.6, "y": 1708.3},
   {"pdf": "06-1_sawara.pdf", "page": 55, "pno": 38, "bno": 4, "x": 355.6, "y": 911.0},
   {"pdf": "06-1_sawara.pdf", "page": 47, "pno": 34, "bno": 10, "x": 1339.2, "y": 1849.6},
-  {"pdf": "06-1_sawara.pdf", "page": 56, "pno": 38, "bno": 6, "x": 1493.9, "y": 1378.7}
+  {"pdf": "06-1_sawara.pdf", "page": 56, "pno": 38, "bno": 6, "x": 1493.9, "y": 1378.7},
+  {"pdf": "07-1_nishi.pdf", "page": 16, "pno": 4, "bno": 13, "x": 955.2, "y": 817.2},
+  {"pdf": "07-1_nishi.pdf", "page": 30, "pno": 14, "bno": 6, "x": 464.1, "y": 643.0},
+  {"pdf": "07-1_nishi.pdf", "page": 30, "pno": 14, "bno": 5, "x": 815.6, "y": 971.8},
+  {"pdf": "07-1_nishi.pdf", "page": 54, "pno": 27, "bno": 2, "x": 925.1, "y": 1071.1},
+  {"pdf": "07-1_nishi.pdf", "page": 55, "pno": 28, "bno": 9, "x": 378.5, "y": 1313.7},
+  {"pdf": "07-1_nishi.pdf", "page": 55, "pno": 28, "bno": 8, "x": 664.2, "y": 1421.3},
+  {"pdf": "07-1_nishi.pdf", "page": 56, "pno": 28, "bno": 1, "x": 594.8, "y": 507.2},
+  {"pdf": "07-1_nishi.pdf", "page": 56, "pno": 28, "bno": 3, "x": 632.4, "y": 1429.1},
+  {"pdf": "07-1_nishi.pdf", "page": 55, "pno": 28, "bno": 6, "x": 902.2, "y": 384.1}
 ]
